@@ -1,0 +1,420 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SchoolLevel {
+  junior
+  senior
+}
+enum StaffRole {
+  admin
+  teacher
+}
+enum Gender {
+  M
+  F
+}
+enum LearnerStatus {
+  active
+  transferred
+  suspended
+  graduated
+  withdrawn
+}
+enum ExamKind {
+  opener
+  cat
+  midterm
+  endterm
+  project
+  practical
+}
+enum SubmissionState {
+  draft
+  submitted
+  corrected
+}
+enum ScoreStatus {
+  present
+  absent
+}
+enum TermAverageMethod {
+  equal
+  weighted
+}
+enum MessageStatus {
+  queued
+  sending
+  sent
+  failed
+}
+enum MessageChannel {
+  sms
+  whatsapp
+}
+
+model School {
+  id                  Int      @id @default(autoincrement())
+  name                String
+  knecCode            String   @default("")
+  showClassPositions  Boolean  @default(false)
+  level               SchoolLevel @default(junior)
+  logoUrl             String?
+  address             String   @default("")
+  motto               String   @default("")
+  allowSmsLogin       Boolean  @default(true)
+  allowPasswordLogin  Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  staffProfiles       StaffProfile[]
+  academicYears       AcademicYear[]
+  classGroups         ClassGroup[]
+  learners            Learner[]
+  learningAreas       LearningArea[]
+  pathways            Pathway[]
+  gradingSchemes      GradingScheme[]
+  exams               Exam[]
+  guardians           Guardian[]
+  commentBank         CommentBank[]
+  messages            OutboundMessage[]
+}
+
+model User {
+  id             Int      @id @default(autoincrement())
+  email          String   @unique
+  username       String?  @unique
+  passwordHash   String
+  firstName      String   @default("")
+  lastName       String   @default("")
+  isActive       Boolean  @default(true)
+  isSuperuser    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  profile        StaffProfile?
+  classTeacherOf ClassGroup[] @relation("ClassTeacher")
+  teaching       TeachingAssignment[]
+  headedAreas    LearningArea[] @relation("HeadTeacher")
+  enteredScores  Score[] @relation("EnteredBy")
+  submissions    Submission[] @relation("SubmittedBy")
+  audits         ScoreAudit[] @relation("ChangedBy")
+}
+
+model StaffProfile {
+  id           Int       @id @default(autoincrement())
+  userId       Int       @unique
+  schoolId     Int
+  role         StaffRole @default(teacher)
+  gender       Gender?
+  phone        String    @default("")
+  isApproved   Boolean   @default(true)
+  mustChangePassword Boolean @default(false)
+  isDeanOfStudies Boolean @default(false)
+  archivedAt   DateTime?
+
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school       School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model AcademicYear {
+  id        Int     @id @default(autoincrement())
+  schoolId  Int
+  year      Int
+  isCurrent Boolean @default(false)
+  school    School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  terms     Term[]
+  classes   ClassGroup[]
+  @@unique([schoolId, year])
+}
+
+model Term {
+  id                  Int      @id @default(autoincrement())
+  academicYearId      Int
+  number              Int
+  startDate           DateTime
+  endDate             DateTime
+  nextTermReportingDate DateTime?
+  averageMethod       TermAverageMethod @default(equal)
+
+  academicYear        AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  exams               Exam[]
+  @@unique([academicYearId, number])
+}
+
+model ClassGroup {
+  id             Int @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  grade          Int
+  stream         String
+  classTeacherId Int?
+
+  school         School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  classTeacher   User? @relation("ClassTeacher", fields: [classTeacherId], references: [id], onDelete: SetNull)
+  enrolments     Enrolment[]
+  assignments    TeachingAssignment[]
+  submissions    Submission[]
+  releases       ResultRelease[]
+  @@unique([schoolId, academicYearId, grade, stream])
+}
+
+model Learner {
+  id              Int @id @default(autoincrement())
+  schoolId        Int
+  admissionNo     String
+  upi             String @default("")
+  assessmentNo    String @default("")
+  surname         String @default("")
+  firstName       String
+  lastName        String @default("")
+  gender          Gender?
+  dateOfBirth     DateTime?
+  status          LearnerStatus @default(active)
+  primaryGuardianId Int?
+  pathwayId       Int?
+
+  school          School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  primaryGuardian Guardian? @relation("PrimaryGuardian", fields: [primaryGuardianId], references: [id], onDelete: SetNull)
+  pathway         Pathway? @relation(fields: [pathwayId], references: [id], onDelete: SetNull)
+  enrolments      Enrolment[]
+  scores          Score[]
+  comments        ReportComment[]
+  guardians       Guardian[] @relation("GuardianLearners")
+  messages        OutboundMessage[]
+  @@unique([schoolId, admissionNo])
+}
+
+model Enrolment {
+  id           Int @id @default(autoincrement())
+  learnerId    Int
+  classGroupId Int
+  learner      Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  classGroup   ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  @@unique([learnerId, classGroupId])
+}
+
+model Pathway {
+  id          Int @id @default(autoincrement())
+  schoolId    Int
+  code        String
+  name        String
+  description String @default("")
+  school      School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  learners    Learner[]
+  learningAreas LearningArea[]
+  @@unique([schoolId, code])
+}
+
+model LearningArea {
+  id              Int @id @default(autoincrement())
+  schoolId        Int
+  code            String
+  name            String
+  countsForTotal  Boolean @default(true)
+  pathwayId       Int?
+  headTeacherId   Int?
+
+  school          School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  pathway         Pathway? @relation(fields: [pathwayId], references: [id], onDelete: SetNull)
+  headTeacher     User? @relation("HeadTeacher", fields: [headTeacherId], references: [id], onDelete: SetNull)
+  assignments     TeachingAssignment[]
+  papers          ExamPaper[]
+  @@unique([schoolId, code])
+}
+
+model TeachingAssignment {
+  id             Int @id @default(autoincrement())
+  schoolId       Int
+  teacherId      Int
+  classGroupId   Int
+  learningAreaId Int
+  teacher        User @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  classGroup     ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  learningArea   LearningArea @relation(fields: [learningAreaId], references: [id], onDelete: Cascade)
+  @@unique([classGroupId, learningAreaId])
+}
+
+model GradingScheme {
+  id            Int @id @default(autoincrement())
+  schoolId      Int?
+  name          String
+  effectiveFrom DateTime
+  notes         String @default("")
+  school        School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  bands         GradeBand[]
+  exams         Exam[]
+}
+
+model GradeBand {
+  id         Int @id @default(autoincrement())
+  schemeId   Int
+  code       String
+  label      String
+  minPct     Int
+  maxPct     Int
+  points     Int
+  descriptor String @default("")
+  scheme     GradingScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  @@unique([schemeId, code])
+}
+
+model Exam {
+  id              Int @id @default(autoincrement())
+  schoolId        Int
+  termId          Int
+  name            String
+  kind            ExamKind
+  date            DateTime?
+  gradingSchemeId Int?
+  isLocked        Boolean @default(false)
+  useWeights      Boolean @default(false)
+  termWeight      Decimal @default(1)
+  excludeFromTermAverage Boolean @default(false)
+  createdAt       DateTime @default(now())
+
+  school          School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  term            Term @relation(fields: [termId], references: [id], onDelete: Cascade)
+  gradingScheme   GradingScheme? @relation(fields: [gradingSchemeId], references: [id], onDelete: SetNull)
+  papers          ExamPaper[]
+  comments        ReportComment[]
+  releases        ResultRelease[]
+  messages        OutboundMessage[]
+}
+
+model ExamPaper {
+  id             Int @id @default(autoincrement())
+  examId         Int
+  learningAreaId Int
+  grade          Int
+  maxScore       Decimal @default(100)
+  weight         Decimal @default(1)
+  exam           Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  learningArea   LearningArea @relation(fields: [learningAreaId], references: [id], onDelete: Cascade)
+  scores         Score[]
+  submissions    Submission[]
+  @@unique([examId, learningAreaId, grade])
+}
+
+model Score {
+  id        Int @id @default(autoincrement())
+  paperId   Int
+  learnerId Int
+  rawScore  Decimal?
+  status    ScoreStatus @default(present)
+  version   Int @default(1)
+  enteredById Int?
+  updatedAt DateTime @updatedAt
+  paper     ExamPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  learner   Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  enteredBy User? @relation("EnteredBy", fields: [enteredById], references: [id], onDelete: SetNull)
+  audit     ScoreAudit[]
+  @@unique([paperId, learnerId])
+}
+
+model Submission {
+  id            Int @id @default(autoincrement())
+  paperId       Int
+  classGroupId  Int
+  submittedAt   DateTime?
+  submittedById Int?
+  corrections   Int @default(0)
+  lastCorrectionAt DateTime?
+  paper         ExamPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  submittedBy   User? @relation("SubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  @@unique([paperId, classGroupId])
+}
+
+model ScoreAudit {
+  id              Int @id @default(autoincrement())
+  scoreId         Int
+  oldLabel        String
+  newLabel        String
+  afterSubmission Boolean @default(false)
+  changedById     Int?
+  changedAt       DateTime @default(now())
+  score           Score @relation(fields: [scoreId], references: [id], onDelete: Cascade)
+  changedBy       User? @relation("ChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+}
+
+model ReportComment {
+  id          Int @id @default(autoincrement())
+  examId      Int
+  learnerId   Int
+  teacherComment String @default("")
+  principalComment String @default("")
+  updatedAt   DateTime @updatedAt
+  exam        Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  learner     Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  @@unique([examId, learnerId])
+}
+
+model Guardian {
+  id        Int @id @default(autoincrement())
+  schoolId  Int
+  name      String
+  phone     String
+  email     String @default("")
+  relationship String @default("")
+  consent   Boolean @default(false)
+  messagesStopped Boolean @default(false)
+  preferWhatsapp Boolean @default(false)
+  passwordHash String @default("")
+  mustSetPassword Boolean @default(true)
+
+  school    School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  learners  Learner[] @relation("GuardianLearners")
+  primaryFor Learner[] @relation("PrimaryGuardian")
+  messages  OutboundMessage[]
+  @@unique([schoolId, phone])
+}
+
+model ResultRelease {
+  id           Int @id @default(autoincrement())
+  examId       Int
+  classGroupId Int
+  releasedAt   DateTime @default(now())
+  releasedById Int?
+  exam         Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  classGroup   ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  @@unique([examId, classGroupId])
+}
+
+model CommentBank {
+  id        Int @id @default(autoincrement())
+  schoolId  Int
+  role      String
+  bandGroup String @default("")
+  label     String
+  text      String
+  isActive  Boolean @default(true)
+  sortOrder Int @default(0)
+  school    School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model OutboundMessage {
+  id          Int @id @default(autoincrement())
+  schoolId    Int
+  guardianId  Int
+  learnerId   Int
+  examId      Int
+  channel     MessageChannel
+  toNumber    String
+  body        String @default("")
+  status      MessageStatus @default(queued)
+  attempts    Int @default(0)
+  error       String @default("")
+  createdAt   DateTime @default(now())
+  sentAt      DateTime?
+  school      School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  guardian    Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  learner     Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  exam        Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  @@unique([examId, learnerId, guardianId, channel])
+}
