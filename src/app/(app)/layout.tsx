@@ -6,14 +6,14 @@ import { getSession } from "@/lib/auth";
 import { logoutAction } from "@/app/login/actions";
 
 const nav = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/exams", label: "Exams", icon: ClipboardList },
-  { href: "/learners", label: "Learners", icon: GraduationCap },
-  { href: "/classes", label: "Classes", icon: Users },
-  { href: "/areas", label: "Learning Areas", icon: BookOpen },
-  { href: "/guardians", label: "Guardians", icon: UserRound },
-  { href: "/analysis", label: "Analysis", icon: BarChart3 },
-  { href: "/setup", label: "Setup", icon: Settings },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "teacher"] },
+  { href: "/exams", label: "Exams", icon: ClipboardList, roles: ["admin", "teacher"] },
+  { href: "/learners", label: "Learners", icon: GraduationCap, roles: ["admin", "teacher"] },
+  { href: "/classes", label: "Classes", icon: Users, roles: ["admin", "teacher"] },
+  { href: "/areas", label: "Learning Areas", icon: BookOpen, roles: ["admin", "teacher"] },
+  { href: "/guardians", label: "Guardians", icon: UserRound, roles: ["admin"] },
+  { href: "/analysis", label: "Analysis", icon: BarChart3, roles: ["admin", "teacher"] },
+  { href: "/setup", label: "Setup", icon: Settings, roles: ["admin"] },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="hidden sm:inline">Vindex <span className="text-primary">Exam Analyzer</span></span>
           </Link>
           <nav className="hidden items-center gap-1 lg:flex">
-            {nav.map(({ href, label, icon: Icon }) => (
+            {nav.filter((i) => i.roles.includes((session?.role as any) || "teacher")).map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface-alt hover:text-text">
                 <Icon className="h-4 w-4" />{label}
               </Link>

@@ -24,6 +24,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ examId:
   if (!(await canEnterMarks(session, cId, aId))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const paper = await db.examPaper.findFirst({ where: { examId: eId, learningAreaId: aId, grade: cls.grade } });
   if (!paper) return NextResponse.json({ error: "Paper not found" }, { status: 404 });
+  const maxScore = Number(paper.maxScore ?? 100);
   const submission = await db.submission.findUnique({ where: { paperId_classGroupId: { paperId: paper.id, classGroupId: cId } } });
   let saved = 0;
   for (const m of body.marks) {
@@ -31,6 +32,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ examId:
     if (!learnerId) continue;
     const status = m.status === "absent" ? "absent" : "present";
     const rawStr = String(m.raw ?? "").trim();
+    if (status === "present" && rawStr !== "") {
+      const n = Number(rawStr);
+      if (!Number.isFinite(n) || n < 0 || n > maxScore) return NextResponse.json({ error: `Invalid mark for learner ${learnerId}` }, { status: 400 });
+    }
     const rawScore = status === "absent" || rawStr === "" ? null : rawStr;
     const existing = await db.score.findUnique({ where: { paperId_learnerId: { paperId: paper.id, learnerId } } });
     const oldLabel = existing ? scoreLabel(existing.status, existing.rawScore) : "—";

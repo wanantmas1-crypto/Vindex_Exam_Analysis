@@ -23,11 +23,17 @@ async function saveMarks(formData: FormData) {
   const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
   if (!exam || exam.isLocked) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=locked`);
   if (!(await canEnterMarks(session, classId, areaId))) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=forbidden`);
+  const paper = await db.examPaper.findUnique({ where: { id: paperId } });
+  const maxScore = Number(paper?.maxScore ?? 100);
   const learnerIds = formData.getAll("learnerId").map((v) => Number(v));
   const submission = await db.submission.findUnique({ where: { paperId_classGroupId: { paperId, classGroupId: classId } } });
   for (const lid of learnerIds) {
     const status = String(formData.get(`status_${lid}`) || "present") === "absent" ? "absent" : "present";
     const rawStr = String(formData.get(`score_${lid}`) ?? "").trim();
+    if (status === "present" && rawStr !== "") {
+      const n = Number(rawStr);
+      if (!Number.isFinite(n) || n < 0 || n > maxScore) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=invalid`);
+    }
     const rawScore = status === "absent" || rawStr === "" ? null : rawStr;
     const existing = await db.score.findUnique({ where: { paperId_learnerId: { paperId, learnerId: lid } } });
     const oldLabel = existing ? scoreLabel(existing.status, existing.rawScore) : "—";
@@ -125,6 +131,7 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
       {submitted && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Marks submitted.</div>}
       {errParam === "locked" && <div className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm">Exam is locked. Unlock it before editing marks.</div>}
       {errParam === "forbidden" && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">You are not assigned to enter marks for this class/learning area.</div>}
+      {errParam === "invalid" && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Some marks are invalid. Check that scores are between 0 and the paper max score.</div>}
       {submission?.submittedAt && <div className="mt-4 rounded-xl border border-primary/20 bg-primary-soft/40 p-4 text-sm">Submitted {new Date(submission.submittedAt).toLocaleString()}{submission.corrections ? ` · ${submission.corrections} correction(s)` : ""}</div>}
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <div className="mt-4"><MarkAutosave examId={eId} classId={cId} areaId={aId} /></div>
