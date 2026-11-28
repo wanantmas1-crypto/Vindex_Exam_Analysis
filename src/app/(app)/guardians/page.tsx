@@ -14,7 +14,7 @@ export default async function GuardiansPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Guardians</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Parents / Guardians</h1><p className="mt-2 text-muted">Manage guardian contacts and parent portal access.</p></div>
-        <ButtonLink href="/guardians/new"><Plus className="h-4 w-4" />Add guardian</ButtonLink>
+        <div className="flex gap-2"><ButtonLink href="/guardians/import" variant="secondary">Import CSV</ButtonLink><ButtonLink href="/guardians/new"><Plus className="h-4 w-4" />Add guardian</ButtonLink></div>
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">

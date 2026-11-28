@@ -62,6 +62,33 @@ async function submitMarks(formData: FormData) {
   redirect(`/exams/${examId}/enter/${classId}/${areaId}?submitted=1`);
 }
 
+async function importMarks(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session) redirect("/login");
+  const paperId = Number(formData.get("paperId"));
+  const examId = Number(formData.get("examId"));
+  const classId = Number(formData.get("classId"));
+  const areaId = Number(formData.get("areaId"));
+  const file = formData.get("file") as File | null;
+  const text = file && file.size ? await file.text() : "";
+  if (!text) redirect(`/exams/${examId}/enter/${classId}/${areaId}`);
+  const lines = text.replace(/\r\n/g,"\n").split("\n").map(l=>l.trim()).filter(Boolean);
+  const header = lines[0]?.split(",").map(h=>h.trim().toLowerCase()) || [];
+  const start = header.includes("admissionno") || header.includes("admission_no") ? 1 : 0;
+  for (let i=start;i<lines.length;i++) {
+    const cols = lines[i].split(",").map(c=>c.trim());
+    const admissionNo = (start===1 ? (cols[header.indexOf("admissionno")] ?? cols[header.indexOf("admission_no")]) : cols[0]) || "";
+    const rawVal = (start===1 ? (cols[header.indexOf("raw")] ?? cols[header.indexOf("mark")] ?? cols[header.indexOf("score")]) : cols[1]) || "";
+    if (!admissionNo) continue;
+    const learner = await db.learner.findFirst({ where: { schoolId: session.schoolId, admissionNo } });
+    if (!learner) continue;
+    const status = rawVal.toUpperCase() === "AB" || rawVal.toUpperCase() === "ABSENT" ? "absent" : "present";
+    const rawScore = status === "absent" || rawVal === "" ? null : rawVal;
+    await db.score.upsert({ where: { paperId_learnerId: { paperId, learnerId: learner.id } }, update: { status, rawScore: rawScore as any, enteredById: session.id }, create: { paperId, learnerId: learner.id, status, rawScore: rawScore as any, enteredById: session.id } });
+  }
+  redirect(`/exams/${examId}/enter/${classId}/${areaId}?saved=1`);
+}
+
 export default async function EnterMarksPage({ params, searchParams }: { params: Promise<{ examId: string; classId: string; areaId: string }>; searchParams: Promise<{ saved?: string; submitted?: string; error?: string }> }) {
   const { examId, classId, areaId } = await params;
   const { saved, submitted, error: errParam } = await searchParams;
@@ -122,6 +149,11 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
           <button className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white">Save marks</button>
           <button formAction={submitMarks} className="h-11 rounded-xl border border-border bg-surface px-5 text-sm font-semibold hover:bg-surface-alt">Submit marks</button>
         </div>
+      </form>
+      <form action={importMarks} className="mt-4 rounded-2xl border border-border bg-surface p-4 shadow-sm flex flex-wrap items-end gap-3">
+        <input type="hidden" name="paperId" value={paper?.id ?? ""} /><input type="hidden" name="examId" value={eId} /><input type="hidden" name="classId" value={cId} /><input type="hidden" name="areaId" value={aId} />
+        <div><label className="mb-1 block text-xs text-muted">Import marks CSV (admissionNo,raw)</label><input type="file" name="file" accept=".csv,text/csv" className="text-sm" /></div>
+        <button className="h-10 rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">Import CSV</button>
       </form>
     </div>
   );
