@@ -6,7 +6,7 @@ export const metadata = { title: "Comment Bank" };
 
 async function addComment(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const role = String(formData.get("role") || "teacher");
   const label = String(formData.get("label") || "").trim();
   const text = String(formData.get("text") || "").trim();

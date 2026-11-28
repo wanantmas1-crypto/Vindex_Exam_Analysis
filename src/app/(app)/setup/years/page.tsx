@@ -6,7 +6,7 @@ export const metadata = { title: "Academic Years & Terms" };
 
 async function createYear(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const year = Number(formData.get("year"));
   if (!year) return;
   await db.academicYear.upsert({ where: { schoolId_year: { schoolId: session.schoolId, year } }, update: {}, create: { schoolId: session.schoolId, year, isCurrent: true } });
@@ -16,7 +16,7 @@ async function createYear(formData: FormData) {
 
 async function createTerm(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const academicYearId = Number(formData.get("academicYearId"));
   const number = Number(formData.get("number"));
   const startDate = String(formData.get("startDate"));

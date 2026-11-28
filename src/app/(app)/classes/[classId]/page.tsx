@@ -6,12 +6,15 @@ export const metadata = { title: "Class" };
 
 async function enrollLearner(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const classGroupId = Number(formData.get("classGroupId"));
   const learnerId = Number(formData.get("learnerId"));
-  if (!classGroupId || !learnerId) return;
+  if (!classGroupId || !learnerId) redirect(`/classes/${classGroupId || ""}?error=invalid`);
+  const cls = await db.classGroup.findFirst({ where: { id: classGroupId, schoolId: session.schoolId } });
+  const learner = await db.learner.findFirst({ where: { id: learnerId, schoolId: session.schoolId } });
+  if (!cls || !learner) redirect(`/classes/${classGroupId}?error=notfound`);
   await db.enrolment.upsert({ where: { learnerId_classGroupId: { learnerId, classGroupId } }, update: {}, create: { learnerId, classGroupId } });
-  redirect(`/classes/${classGroupId}`);
+  redirect(`/classes/${classGroupId}?enrolled=1`);
 }
 
 export default async function ClassDetailPage({ params }: { params: Promise<{ classId: string }> }) {

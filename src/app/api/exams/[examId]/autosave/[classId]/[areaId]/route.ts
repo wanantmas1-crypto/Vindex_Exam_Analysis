@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { canEnterMarks } from "@/lib/permissions";
+import { apiError } from "@/lib/api-auth";
 
 function scoreLabel(status: string, raw: unknown) {
   if (status === "absent") return "AB";
@@ -11,19 +12,20 @@ function scoreLabel(status: string, raw: unknown) {
 
 export async function POST(req: Request, { params }: { params: Promise<{ examId: string; classId: string; areaId: string }> }) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session) return apiError(401, "Unauthorized", "UNAUTHORIZED");
   const { examId, classId, areaId } = await params;
   const eId = Number(examId), cId = Number(classId), aId = Number(areaId);
+  if (!Number.isFinite(eId) || !Number.isFinite(cId) || !Number.isFinite(aId)) return apiError(400, "Invalid parameters", "INVALID_PARAMS");
   const body = await req.json().catch(() => null);
-  if (!body || !Array.isArray(body.marks)) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  if (!body || !Array.isArray(body.marks)) return apiError(400, "Invalid payload", "INVALID_PAYLOAD");
   const exam = await db.exam.findFirst({ where: { id: eId, schoolId: session.schoolId } });
-  if (!exam) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (exam.isLocked) return NextResponse.json({ error: "Exam locked" }, { status: 423 });
+  if (!exam) return apiError(404, "Not found", "NOT_FOUND");
+  if (exam.isLocked) return apiError(423, "Exam locked", "EXAM_LOCKED");
   const cls = await db.classGroup.findFirst({ where: { id: cId, schoolId: session.schoolId } });
-  if (!cls) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!(await canEnterMarks(session, cId, aId))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!cls) return apiError(404, "Not found", "NOT_FOUND");
+  if (!(await canEnterMarks(session, cId, aId))) return apiError(403, "Forbidden", "FORBIDDEN");
   const paper = await db.examPaper.findFirst({ where: { examId: eId, learningAreaId: aId, grade: cls.grade } });
-  if (!paper) return NextResponse.json({ error: "Paper not found" }, { status: 404 });
+  if (!paper) return apiError(404, "Paper not found", "NOT_FOUND");
   const maxScore = Number(paper.maxScore ?? 100);
   const submission = await db.submission.findUnique({ where: { paperId_classGroupId: { paperId: paper.id, classGroupId: cId } } });
   let saved = 0;
@@ -34,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ examId:
     const rawStr = String(m.raw ?? "").trim();
     if (status === "present" && rawStr !== "") {
       const n = Number(rawStr);
-      if (!Number.isFinite(n) || n < 0 || n > maxScore) return NextResponse.json({ error: `Invalid mark for learner ${learnerId}` }, { status: 400 });
+      if (!Number.isFinite(n) || n < 0 || n > maxScore) return apiError(400, `Invalid mark for learner ${learnerId}`, "INVALID_MARK");
     }
     const rawScore = status === "absent" || rawStr === "" ? null : rawStr;
     const existing = await db.score.findUnique({ where: { paperId_learnerId: { paperId: paper.id, learnerId } } });

@@ -6,7 +6,7 @@ export const metadata = { title: "School Branding" };
 
 async function saveBranding(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const name = String(formData.get("name") || "").trim();
   const motto = String(formData.get("motto") || "").trim();
   const address = String(formData.get("address") || "").trim();

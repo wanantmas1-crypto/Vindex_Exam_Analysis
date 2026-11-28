@@ -7,7 +7,7 @@ export const metadata = { title: "Grading Scales" };
 
 async function ensureScheme(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const existing = await db.gradingScheme.findFirst({ where: { schoolId: session.schoolId } });
   if (existing) redirect("/setup/grading");
   const scheme = await db.gradingScheme.create({ data: { schoolId: session.schoolId, name: "School CBE Scheme", effectiveFrom: new Date() } });
@@ -17,7 +17,7 @@ async function ensureScheme(formData: FormData) {
 
 async function saveBands(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const schemeId = Number(formData.get("schemeId"));
   const scheme = await db.gradingScheme.findFirst({ where: { id: schemeId, schoolId: session.schoolId } });
   if (!scheme) redirect("/setup/grading");

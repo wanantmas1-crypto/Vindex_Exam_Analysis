@@ -7,12 +7,16 @@ export const metadata = { title: "Report Comments" };
 async function saveComments(formData: FormData) {
   "use server";
   const session = await getSession(); if (!session) redirect("/login");
+  if (!["admin", "teacher"].includes(session.role)) redirect("/dashboard");
   const examId = Number(formData.get("examId"));
   const classId = Number(formData.get("classId"));
-  const learnerIds = formData.getAll("learnerId").map(Number);
+  const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
+  const cls = await db.classGroup.findFirst({ where: { id: classId, schoolId: session.schoolId } });
+  if (!exam || !cls) redirect(`/exams/${examId}/comments/${classId}?error=notfound`);
+  const learnerIds = formData.getAll("learnerId").map(Number).filter(Number.isFinite);
   for (const learnerId of learnerIds) {
-    const teacherComment = String(formData.get(`teacher_${learnerId}`) || "").trim();
-    const principalComment = String(formData.get(`principal_${learnerId}`) || "").trim();
+    const teacherComment = String(formData.get(`teacher_${learnerId}`) || "").trim().slice(0, 1000);
+    const principalComment = String(formData.get(`principal_${learnerId}`) || "").trim().slice(0, 1000);
     await db.reportComment.upsert({
       where: { examId_learnerId: { examId, learnerId } },
       update: { teacherComment, principalComment },

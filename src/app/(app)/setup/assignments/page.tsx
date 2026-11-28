@@ -6,7 +6,7 @@ export const metadata = { title: "Teaching Assignments" };
 
 async function addAssignment(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const teacherId = Number(formData.get("teacherId"));
   const classGroupId = Number(formData.get("classGroupId"));
   const learningAreaId = Number(formData.get("learningAreaId"));
