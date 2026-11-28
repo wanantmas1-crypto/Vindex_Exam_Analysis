@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { buildClassSheet } from "@/lib/cbe/sheet";
+import { DEFAULT_BANDS } from "@/lib/cbe/grading";
+import { buildTermReportPdf } from "@/lib/report-pdf";
+
+export async function GET(_req: Request, { params }: { params: Promise<{ termId: string; classId: string }> }) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { termId, classId } = await params;
+  const tId = Number(termId), cId = Number(classId);
+  const [term, cls, school] = await Promise.all([
+    db.term.findFirst({ where: { id: tId, academicYear: { schoolId: session.schoolId } }, include: { academicYear: true } }),
+    db.classGroup.findFirst({ where: { id: cId, schoolId: session.schoolId }, include: { enrolments: { include: { learner: true } } } }),
+    db.school.findUnique({ where: { id: session.schoolId } }),
+  ]);
+  if (!term || !cls || !school) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const exams = await db.exam.findMany({ where: { termId: tId, schoolId: session.schoolId }, orderBy: { createdAt: "asc" } });
+  const learners = (cls.enrolments || []).map((e: any) => e.learner).sort((a:any,b:any)=>`${a.surname} ${a.firstName}`.localeCompare(`${b.surname} ${b.firstName}`));
+  const perExam: Record<number, any[]> = {};
+  for (const exam of exams) {
+    const papers = await db.examPaper.findMany({ where: { examId: exam.id, grade: cls.grade }, include: { learningArea: true } });
+    const paperIds = papers.map(p=>p.id); const learnerIds = learners.map((l:any)=>l.id);
+    const scores = paperIds.length && learnerIds.length ? await db.score.findMany({ where: { paperId: { in: paperIds }, learnerId: { in: learnerIds } } }) : [];
+    const scoreMap: Record<string, number | null | undefined> = {};
+    for (const s of scores) scoreMap[`${s.learnerId}:${papers.find(p=>p.id===s.paperId)?.learningArea.code}`] = s.status === "absent" ? null : s.rawScore == null ? undefined : Number(s.rawScore);
+    perExam[exam.id] = buildClassSheet({ learners: learners.map((l:any)=>({id:l.id, admissionNo:l.admissionNo, name:[l.surname,l.firstName,l.lastName].filter(Boolean).join(" ")})), papers: papers.map(p=>({code:p.learningArea.code,maxScore:Number(p.maxScore),countsForTotal:p.learningArea.countsForTotal,weight:Number(p.weight)})), scores: scoreMap, bands: DEFAULT_BANDS, withRank: true, useWeights: exam.useWeights });
+  }
+  const reports = learners.map((l:any) => ({
+    school: { name: school.name, motto: school.motto, address: school.address, logoUrl: school.logoUrl },
+    termLabel: `Term ${term.number} ${term.academicYear.year}`,
+    classLabel: `Grade ${cls.grade} ${cls.stream}`,
+    learner: { name: [l.surname,l.firstName,l.lastName].filter(Boolean).join(" "), admissionNo: l.admissionNo },
+    exams: exams.map(ex => { const row = (perExam[ex.id]||[]).find((r:any)=>r.learner.id===l.id); return { name: ex.name, points: row?.summary.totalPoints ?? "—", max: row?.summary.maxPoints ?? "—", rank: row?.rank ?? "—" }; }),
+  }));
+  const pdf = await buildTermReportPdf(reports);
+  return new NextResponse(Buffer.from(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="term-${tId}-class-${cId}-reports.pdf"` } });
+}
