@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import * as XLSX from "xlsx";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { gradeScore } from "@/lib/cbe/grading";
@@ -80,15 +81,28 @@ async function importMarks(formData: FormData) {
   const areaId = Number(formData.get("areaId"));
   if (!(await canEnterMarks(session, classId, areaId))) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=forbidden`);
   const file = formData.get("file") as File | null;
-  const text = file && file.size ? await file.text() : "";
-  if (!text) redirect(`/exams/${examId}/enter/${classId}/${areaId}`);
-  const lines = text.replace(/\r\n/g,"\n").split("\n").map(l=>l.trim()).filter(Boolean);
-  const header = lines[0]?.split(",").map(h=>h.trim().toLowerCase()) || [];
-  const start = header.includes("admissionno") || header.includes("admission_no") ? 1 : 0;
-  for (let i=start;i<lines.length;i++) {
-    const cols = lines[i].split(",").map(c=>c.trim());
-    const admissionNo = (start===1 ? (cols[header.indexOf("admissionno")] ?? cols[header.indexOf("admission_no")]) : cols[0]) || "";
-    const rawVal = (start===1 ? (cols[header.indexOf("raw")] ?? cols[header.indexOf("mark")] ?? cols[header.indexOf("score")]) : cols[1]) || "";
+  if (!file || !file.size) redirect(`/exams/${examId}/enter/${classId}/${areaId}`);
+  let rows: any[] = [];
+  const name = (file.name || "").toLowerCase();
+  if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+    const buf = Buffer.from(await file.arrayBuffer());
+    const wb = XLSX.read(buf, { type: "buffer" });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+  } else {
+    const text = await file.text();
+    const lines = text.replace(/\r\n/g,"\n").split("\n").map(l=>l.trim()).filter(Boolean);
+    const header = lines[0]?.split(",").map(h=>h.trim().toLowerCase()) || [];
+    const start = header.includes("admissionno") || header.includes("admission_no") ? 1 : 0;
+    for (let i=start;i<lines.length;i++) {
+      const cols = lines[i].split(",").map(c=>c.trim());
+      if (start===1) { const obj:any={}; header.forEach((h,idx)=>obj[h]=cols[idx]||""); rows.push(obj); }
+      else rows.push({ admissionno: cols[0]||"", raw: cols[1]||"" });
+    }
+  }
+  for (const r of rows) {
+    const admissionNo = String(r.admissionNo || r.admissionno || r.admission_no || r.admission || "").trim();
+    const rawVal = String(r.raw ?? r.mark ?? r.score ?? "").trim();
     if (!admissionNo) continue;
     const learner = await db.learner.findFirst({ where: { schoolId: session.schoolId, admissionNo } });
     if (!learner) continue;
@@ -164,9 +178,10 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
       </form>
       <form action={importMarks} className="mt-4 rounded-2xl border border-border bg-surface p-4 shadow-sm flex flex-wrap items-end gap-3">
         <input type="hidden" name="paperId" value={paper?.id ?? ""} /><input type="hidden" name="examId" value={eId} /><input type="hidden" name="classId" value={cId} /><input type="hidden" name="areaId" value={aId} />
-        <div><label className="mb-1 block text-xs text-muted">Import marks CSV (admissionNo,raw)</label><input type="file" name="file" accept=".csv,text/csv" className="text-sm" /></div>
-        <button className="h-10 rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">Import CSV</button>
-        <a href={`/api/exams/${eId}/template/${cId}/${aId}`} className="h-10 inline-flex items-center rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">Download template</a>
+        <div><label className="mb-1 block text-xs text-muted">Import marks CSV/XLSX (admissionNo,raw)</label><input type="file" name="file" accept=".csv,text/csv,.xlsx,.xls" className="text-sm" /></div>
+        <button className="h-10 rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">Import file</button>
+        <a href={`/api/exams/${eId}/template/${cId}/${aId}`} className="h-10 inline-flex items-center rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">CSV template</a>
+        <a href={`/api/exams/${eId}/template-xlsx/${cId}/${aId}`} className="h-10 inline-flex items-center rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">XLSX template</a>
       </form>
     </div>
   );
