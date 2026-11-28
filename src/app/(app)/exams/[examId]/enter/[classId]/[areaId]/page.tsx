@@ -1,0 +1,82 @@
+import { notFound, redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { gradeScore } from "@/lib/cbe/grading";
+
+export const metadata = { title: "Enter Marks" };
+
+async function saveMarks(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session) redirect("/login");
+  const paperId = Number(formData.get("paperId"));
+  const examId = Number(formData.get("examId"));
+  const classId = Number(formData.get("classId"));
+  const areaId = Number(formData.get("areaId"));
+  const learnerIds = formData.getAll("learnerId").map((v) => Number(v));
+  for (const lid of learnerIds) {
+    const status = String(formData.get(`status_${lid}`) || "present");
+    const raw = String(formData.get(`score_${lid}`) ?? "").trim();
+    const data: any = { status: status === "absent" ? "absent" : "present", rawScore: status === "absent" || raw === "" ? null : raw, enteredById: session.id };
+    await db.score.upsert({
+      where: { paperId_learnerId: { paperId, learnerId: lid } },
+      update: data,
+      create: { paperId, learnerId: lid, ...data },
+    });
+  }
+  redirect(`/exams/${examId}/enter/${classId}/${areaId}?saved=1`);
+}
+
+export default async function EnterMarksPage({ params, searchParams }: { params: Promise<{ examId: string; classId: string; areaId: string }>; searchParams: Promise<{ saved?: string }> }) {
+  const { examId, classId, areaId } = await params;
+  const { saved } = await searchParams;
+  const session = await getSession();
+  const eId = Number(examId), cId = Number(classId), aId = Number(areaId);
+  if (!session) notFound();
+  let exam: any, cls: any, area: any, paper: any, learners: any[] = [], scores: any[] = [], error = "";
+  try {
+    [exam, cls, area] = await Promise.all([
+      db.exam.findFirst({ where: { id: eId, schoolId: session.schoolId } }),
+      db.classGroup.findFirst({ where: { id: cId, schoolId: session.schoolId }, include: { enrolments: { include: { learner: true } } } }),
+      db.learningArea.findFirst({ where: { id: aId, schoolId: session.schoolId } }),
+    ]);
+    if (!exam || !cls || !area) notFound();
+    paper = await db.examPaper.findFirst({ where: { examId: eId, learningAreaId: aId, grade: cls.grade } });
+    if (!paper) paper = await db.examPaper.create({ data: { examId: eId, learningAreaId: aId, grade: cls.grade, maxScore: 100 } });
+    learners = cls.enrolments.map((e: any) => e.learner).sort((a: any,b: any)=>`${a.surname} ${a.firstName}`.localeCompare(`${b.surname} ${b.firstName}`));
+    scores = await db.score.findMany({ where: { paperId: paper.id, learnerId: { in: learners.map((l:any)=>l.id) } } });
+  } catch (e: any) { error = e.message; }
+  const scoreByLearner = new Map(scores.map((s:any)=>[s.learnerId, s]));
+  return (
+    <div>
+      <p className="text-sm font-semibold uppercase tracking-wider text-primary">Mark Entry</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight">{area?.name} — Grade {cls?.grade} {cls?.stream}</h1>
+      <p className="mt-2 text-muted">{exam?.name} · Max score {String(paper?.maxScore ?? 100)}</p>
+      {saved && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Marks saved.</div>}
+      {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
+      <form action={saveMarks} className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+        <input type="hidden" name="paperId" value={paper?.id ?? ""} />
+        <input type="hidden" name="examId" value={eId} /><input type="hidden" name="classId" value={cId} /><input type="hidden" name="areaId" value={aId} />
+        <table className="w-full min-w-[680px] text-sm">
+          <thead className="bg-bg/60 text-left text-muted"><tr><th className="px-3 py-3">Learner</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Raw mark</th><th className="px-3 py-3">Grade</th></tr></thead>
+          <tbody>
+            {learners.map((l:any) => {
+              const s = scoreByLearner.get(l.id);
+              const raw = s?.rawScore == null ? "" : String(s.rawScore);
+              const g = raw !== "" && s?.status !== "absent" ? gradeScore(raw, Number(paper.maxScore)) : null;
+              return (
+                <tr key={l.id} className="border-t border-border">
+                  <td className="px-3 py-2 font-medium">{[l.surname,l.firstName,l.lastName].filter(Boolean).join(" ")}<input type="hidden" name="learnerId" value={l.id} /></td>
+                  <td className="px-3 py-2"><select name={`status_${l.id}`} defaultValue={s?.status || "present"} className="h-9 rounded-lg border border-border bg-bg/40 px-2"><option value="present">Present</option><option value="absent">Absent</option></select></td>
+                  <td className="px-3 py-2"><input name={`score_${l.id}`} defaultValue={raw} className="h-9 w-28 rounded-lg border border-border bg-bg/40 px-2" inputMode="decimal" /></td>
+                  <td className="px-3 py-2 text-muted">{s?.status === "absent" ? "AB" : g ? `${g.code} (${g.roundedPct}%)` : "—"}</td>
+                </tr>
+              );
+            })}
+            {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class.</td></tr>}
+          </tbody>
+        </table>
+        <div className="border-t border-border p-4"><button className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white">Save marks</button></div>
+      </form>
+    </div>
+  );
+}

@@ -1,26 +1,47 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 
 export const metadata = { title: "Exam" };
+
+async function addPaper(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session) redirect("/login");
+  const examId = Number(formData.get("examId"));
+  const learningAreaId = Number(formData.get("learningAreaId"));
+  const grade = Number(formData.get("grade"));
+  const maxScore = Number(formData.get("maxScore") || 100);
+  if (!examId || !learningAreaId || !grade) return;
+  await db.examPaper.upsert({
+    where: { examId_learningAreaId_grade: { examId, learningAreaId, grade } },
+    update: { maxScore },
+    create: { examId, learningAreaId, grade, maxScore },
+  });
+  redirect(`/exams/${examId}`);
+}
 
 export default async function ExamDetailPage({ params }: { params: Promise<{ examId: string }> }) {
   const { examId } = await params;
   const id = Number(examId);
   const session = await getSession();
   if (!session || !Number.isFinite(id)) notFound();
-  let exam: any = null; let classes: any[] = []; let error = "";
+  let exam: any = null; let classes: any[] = []; let areas: any[] = []; let error = "";
   try {
     exam = await db.exam.findFirst({
       where: { id, schoolId: session.schoolId },
       include: { term: { include: { academicYear: true } }, papers: { include: { learningArea: true }, orderBy: [{ learningArea: { name: "asc" } }] } },
     });
     if (exam) {
-      classes = await db.classGroup.findMany({ where: { schoolId: session.schoolId, academicYearId: exam.term.academicYearId }, orderBy: [{ grade: "asc" }, { stream: "asc" }] });
+      [classes, areas] = await Promise.all([
+        db.classGroup.findMany({ where: { schoolId: session.schoolId, academicYearId: exam.term.academicYearId }, orderBy: [{ grade: "asc" }, { stream: "asc" }] }),
+        db.learningArea.findMany({ where: { schoolId: session.schoolId }, orderBy: { name: "asc" } }),
+      ]);
     }
   } catch (e: any) { error = e.message; }
   if (!exam && !error) notFound();
+
+  const grades = [...new Set(classes.map((c: any) => c.grade))].sort((a,b)=>a-b);
 
   return (
     <div>
@@ -45,17 +66,30 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
               ))}
               {!exam.papers.length && <p className="text-sm text-muted">No papers configured for this exam.</p>}
             </div>
+            <form action={addPaper} className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-4">
+              <input type="hidden" name="examId" value={exam.id} />
+              <select name="learningAreaId" required className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm sm:col-span-2"><option value="">Learning area</option>{areas.map((a:any)=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
+              <select name="grade" required className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="">Grade</option>{grades.map(g=><option key={g} value={g}>Grade {g}</option>)}</select>
+              <div className="flex gap-2"><input name="maxScore" type="number" defaultValue={100} className="h-10 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /><button className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white">Add</button></div>
+            </form>
           </section>
           <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-            <h2 className="text-lg font-semibold">Classes</h2>
-            <p className="mt-1 text-sm text-muted">Open mark entry or class sheet for a class.</p>
-            <div className="mt-4 space-y-2">
+            <h2 className="text-lg font-semibold">Classes & Mark Entry</h2>
+            <p className="mt-1 text-sm text-muted">Open class sheet or enter marks by learning area.</p>
+            <div className="mt-4 space-y-3">
               {classes.map((c: any) => (
-                <div key={c.id} className="flex items-center justify-between rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
-                  <div className="font-medium">Grade {c.grade} {c.stream}</div>
-                  <div className="flex gap-2">
+                <div key={c.id} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="font-medium">Grade {c.grade} {c.stream}</div>
                     <Link href={`/exams/${exam.id}/sheet/${c.id}`} className="text-primary hover:underline">Sheet</Link>
-                    <Link href={`/exams/${exam.id}/analysis`} className="text-primary hover:underline">Analysis</Link>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {exam.papers.filter((p: any) => p.grade === c.grade).map((p: any) => (
+                      <Link key={p.id} href={`/exams/${exam.id}/enter/${c.id}/${p.learningAreaId}`} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-surface-alt">
+                        Enter: {p.learningArea.code}
+                      </Link>
+                    ))}
+                    {!exam.papers.filter((p: any) => p.grade === c.grade).length && <span className="text-xs text-muted">No papers for this grade yet.</span>}
                   </div>
                 </div>
               ))}
