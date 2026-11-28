@@ -31,6 +31,7 @@ export default async function LearnerProfilePage({ params }: { params: Promise<{
       <h1 className="mt-2 text-3xl font-bold tracking-tight">{learner ? [learner.surname, learner.firstName, learner.lastName].filter(Boolean).join(" ") : "Learner"}</h1>
       <p className="mt-2 text-muted">Admission: {learner?.admissionNo} · Status: {learner?.status}</p>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
+      {rows.length > 0 && <section className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-sm"><h2 className="font-semibold">Performance trend</h2><div className="mt-4 space-y-3">{rows.map((r:any)=>{ const max=r.count*8 || 1; const pct=Math.round((r.totalPoints/max)*100); return <div key={r.exam.id}><div className="flex justify-between text-sm"><span>{r.exam.name}</span><span className="text-muted">{r.totalPoints}/{max} ({pct}%)</span></div><div className="mt-1 h-2.5 rounded-full bg-bg/80 overflow-hidden"><div className="h-full bg-primary rounded-full" style={{width:`${pct}%`}} /></div></div>; })}</div></section>}
       <div className="mt-6 space-y-4">
         {rows.map((r) => (
           <section key={r.exam.id} className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
