@@ -42,6 +42,16 @@ async function toggleRelease(formData: FormData) {
   redirect(`/exams/${examId}`);
 }
 
+async function updatePaper(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
+  const examId = Number(formData.get("examId"));
+  const paperId = Number(formData.get("paperId"));
+  const maxScore = Number(formData.get("maxScore") || 100);
+  await db.examPaper.updateMany({ where: { id: paperId, exam: { id: examId, schoolId: session.schoolId } }, data: { maxScore } });
+  redirect(`/exams/${examId}`);
+}
+
 async function deletePaper(formData: FormData) {
   "use server";
   const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
@@ -100,9 +110,12 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
             <h2 className="text-lg font-semibold">Papers / Learning Areas</h2>
             <div className="mt-4 space-y-2">
               {exam.papers.map((p: any) => (
-                <div key={p.id} className="flex items-center justify-between rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
-                  <div><div className="font-medium">{p.learningArea.name}</div><div className="text-muted">{p.learningArea.code} · Grade {p.grade} · Max {String(p.maxScore)}</div></div>
-                  <form action={deletePaper}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="paperId" value={p.id} /><button className="text-xs text-danger hover:underline">Delete</button></form>
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
+                  <div><div className="font-medium">{p.learningArea.name}</div><div className="text-muted">{p.learningArea.code} · Grade {p.grade}</div></div>
+                  <div className="flex items-center gap-2">
+                    <form action={updatePaper} className="flex items-center gap-2"><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="paperId" value={p.id} /><input name="maxScore" type="number" defaultValue={String(p.maxScore)} className="h-9 w-20 rounded-lg border border-border bg-bg/40 px-2 text-sm" /><button className="text-xs text-primary hover:underline">Save</button></form>
+                    <form action={deletePaper}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="paperId" value={p.id} /><button className="text-xs text-danger hover:underline">Delete</button></form>
+                  </div>
                 </div>
               ))}
               {!exam.papers.length && <p className="text-sm text-muted">No papers configured for this exam.</p>}
