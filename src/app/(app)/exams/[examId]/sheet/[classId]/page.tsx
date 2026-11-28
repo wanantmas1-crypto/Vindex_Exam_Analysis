@@ -46,7 +46,7 @@ export default async function ClassSheetPage({ params }: { params: Promise<{ exa
             {rows.map((r: any, i: number) => (
               <tr key={r.learner.id} className="border-t border-border">
                 <td className="px-3 py-2 text-muted">{i+1}</td>
-                <td className="px-3 py-2 font-medium">{r.learner.name}</td>
+                <td className="px-3 py-2 font-medium"><a href={`/exams/${eId}/report/${cId}/${r.learner.id}`} className="hover:underline text-primary">{r.learner.name}</a></td>
                 {papers.map((p: any) => { const c = r.cells[p.learningArea.code]; return <td key={p.id} className="px-3 py-2 text-muted">{c?.state === "graded" ? `${c.raw} (${c.result?.code})` : c?.state === "absent" ? "AB" : "—"}</td>; })}
                 <td className="px-3 py-2 font-medium">{r.summary.totalPoints}/{r.summary.maxPoints}</td>
                 <td className="px-3 py-2">{r.rank ?? "—"}</td>

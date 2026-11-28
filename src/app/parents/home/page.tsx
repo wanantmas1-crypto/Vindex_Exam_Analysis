@@ -17,14 +17,13 @@ async function getParent() {
 export default async function ParentHomePage() {
   const parent = await getParent();
   if (!parent) redirect("/parents");
-  let guardian: any = null; let releases: any[] = []; let error = "";
+  let guardian: any = null; let releases: any[] = []; let enrolments: any[] = []; let error = "";
   try {
     guardian = await db.guardian.findUnique({ where: { id: parent.gid }, include: { learners: true } });
     if (guardian) {
       const learnerIds = guardian.learners.map((l: any) => l.id);
       releases = await db.resultRelease.findMany({ where: { exam: { schoolId: guardian.schoolId } }, include: { exam: { include: { term: { include: { academicYear: true } } } }, classGroup: true }, orderBy: { releasedAt: "desc" }, take: 50 });
-      // filter to releases for classes where guardian's learners are enrolled
-      const enrolments = await db.enrolment.findMany({ where: { learnerId: { in: learnerIds } } });
+      enrolments = await db.enrolment.findMany({ where: { learnerId: { in: learnerIds } } });
       const classIds = new Set(enrolments.map((e) => e.classGroupId));
       releases = releases.filter((r) => classIds.has(r.classGroupId));
     }
@@ -38,7 +37,7 @@ export default async function ParentHomePage() {
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm"><h2 className="font-semibold">Your learners</h2><div className="mt-4 space-y-2">{guardian?.learners?.map((l:any)=><div key={l.id} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">{[l.surname,l.firstName,l.lastName].filter(Boolean).join(" ")} <span className="text-muted">({l.admissionNo})</span></div>)}{!guardian?.learners?.length && <p className="text-sm text-muted">No learners linked.</p>}</div></section>
-        <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm"><h2 className="font-semibold">Released results</h2><div className="mt-4 space-y-2">{releases.map((r:any)=><div key={r.id} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm"><div className="font-medium">{r.exam.name}</div><div className="text-muted">T{r.exam.term.number} {r.exam.term.academicYear.year} · Grade {r.classGroup.grade} {r.classGroup.stream}</div></div>)}{!releases.length && <p className="text-sm text-muted">No released results yet.</p>}</div></section>
+        <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm"><h2 className="font-semibold">Released results</h2><div className="mt-4 space-y-2">{releases.flatMap((r:any)=> (guardian?.learners||[]).filter((l:any)=>enrolments.some((e:any)=>e.learnerId===l.id && e.classGroupId===r.classGroupId)).map((l:any)=> <a key={`${r.id}-${l.id}`} href={`/parents/result/${r.examId}/${l.id}`} className="block rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm hover:bg-surface-alt"><div className="font-medium">{r.exam.name} — {[l.surname,l.firstName].filter(Boolean).join(" ")}</div><div className="text-muted">T{r.exam.term.number} {r.exam.term.academicYear.year} · Grade {r.classGroup.grade} {r.classGroup.stream}</div></a>))}{!releases.length && <p className="text-sm text-muted">No released results yet.</p>}</div></section>
       </div>
     </div></main>
   );

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { gradeScore } from "@/lib/cbe/grading";
+import { MarkAutosave } from "./autosave";
 
 export const metadata = { title: "Enter Marks" };
 
@@ -94,7 +95,8 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
       {errParam === "locked" && <div className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm">Exam is locked. Unlock it before editing marks.</div>}
       {submission?.submittedAt && <div className="mt-4 rounded-xl border border-primary/20 bg-primary-soft/40 p-4 text-sm">Submitted {new Date(submission.submittedAt).toLocaleString()}{submission.corrections ? ` · ${submission.corrections} correction(s)` : ""}</div>}
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
-      <form action={saveMarks} className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+      <div className="mt-4"><MarkAutosave examId={eId} classId={cId} areaId={aId} /></div>
+      <form id="marks-form" action={saveMarks} className="mt-2 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
         <input type="hidden" name="paperId" value={paper?.id ?? ""} />
         <input type="hidden" name="examId" value={eId} /><input type="hidden" name="classId" value={cId} /><input type="hidden" name="areaId" value={aId} />
         <table className="w-full min-w-[680px] text-sm">

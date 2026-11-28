@@ -56,7 +56,7 @@ export default async function YearsPage() {
       </div>
       <div className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-sm">
         <h2 className="font-semibold">Existing years</h2>
-        <div className="mt-4 space-y-3">{years.map(y => <div key={y.id} className="rounded-xl border border-border bg-bg/40 p-4"><div className="font-medium">{y.year} {y.isCurrent && <span className="text-xs text-primary">(current)</span>}</div><div className="mt-1 text-sm text-muted">{y.terms.map((t:any)=>`T${t.number}`).join(", ") || "No terms"}</div></div>)}{!years.length && <p className="text-sm text-muted">No academic years yet.</p>}</div>
+        <div className="mt-4 space-y-3">{years.map(y => <div key={y.id} className="rounded-xl border border-border bg-bg/40 p-4"><div className="font-medium">{y.year} {y.isCurrent && <span className="text-xs text-primary">(current)</span>}</div><div className="mt-1 flex flex-wrap gap-2 text-sm">{y.terms.length ? y.terms.map((t:any)=><a key={t.id} href={`/terms/${t.id}/analysis`} className="text-primary hover:underline">T{t.number} analysis</a>) : <span className="text-muted">No terms</span>}</div></div>)}{!years.length && <p className="text-sm text-muted">No academic years yet.</p>}</div>
       </div>
     </div>
   );
