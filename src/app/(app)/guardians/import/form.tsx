@@ -30,8 +30,8 @@ export function GuardianImportForm() {
       {state.done && (
         <div className={`rounded-xl border p-4 text-sm ${state.errors.length ? "border-warning/30 bg-warning/10" : "border-success/20 bg-success/10 text-success"}`}>
           <div className="font-medium">{state.dryRun ? "Dry run" : "Import"}: {state.imported} processed · {state.skipped} skipped · {state.errors.length} issue(s)</div>
-          {state.errors.length > 0 && <div className="mt-2 flex gap-3"><button type="button" onClick={downloadReport} className="text-primary underline text-xs">Download error report (CSV)</button></div>}
-          {state.errors.length > 0 && <ul className="mt-2 max-h-56 overflow-auto space-y-1 text-xs text-muted">{state.errors.map((e, i) => <li key={i}>Row {e.row || "?"}: {e.message}</li>)}</ul>}
+          {state.errors.length > 0 && <div className="mt-2"><button type="button" onClick={downloadReport} className="text-primary underline text-xs">Download error report (CSV)</button></div>}
+          {state.previewRows && state.previewRows.length > 0 && <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[700px] text-xs"><thead className="text-left text-muted"><tr><th className="px-2 py-1">Row</th><th className="px-2 py-1">Name</th><th className="px-2 py-1">Phone</th><th className="px-2 py-1">Learner</th><th className="px-2 py-1">Status</th><th className="px-2 py-1">Message</th></tr></thead><tbody>{state.previewRows.map((r,i)=><tr key={i} className="border-t border-border/60"><td className="px-2 py-1">{r.row}</td><td className="px-2 py-1">{r.name}</td><td className="px-2 py-1">{r.phone}</td><td className="px-2 py-1">{r.learnerAdmissionNo}</td><td className="px-2 py-1 capitalize">{r.status}</td><td className="px-2 py-1 text-muted">{r.message||""}</td></tr>)}</tbody></table></div>}
         </div>
       )}
     </div>

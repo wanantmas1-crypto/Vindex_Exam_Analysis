@@ -1,0 +1,33 @@
+"use server";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { auditLog } from "@/lib/audit";
+
+export type SimpleState = { ok: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
+
+export async function createYearAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const year = Number(formData.get("year"));
+  if (!Number.isFinite(year) || year < 2000 || year > 2100) return { ok: false, error: "Enter a valid year.", fieldErrors: { year: "Invalid year." } };
+  await db.academicYear.upsert({ where: { schoolId_year: { schoolId: session.schoolId, year } }, update: { isCurrent: true }, create: { schoolId: session.schoolId, year, isCurrent: true } });
+  await db.academicYear.updateMany({ where: { schoolId: session.schoolId, year: { not: year } }, data: { isCurrent: false } });
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "year.upsert", entity: "AcademicYear", detail: String(year) });
+  return { ok: true, message: "Year saved." };
+}
+
+const termSchema = z.object({ academicYearId: z.coerce.number().int().positive(), number: z.coerce.number().int().min(1).max(3), startDate: z.string().min(1), endDate: z.string().min(1) });
+export async function createTermAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const parsed = termSchema.safeParse({ academicYearId: formData.get("academicYearId"), number: formData.get("number"), startDate: String(formData.get("startDate")||""), endDate: String(formData.get("endDate")||"") });
+  if (!parsed.success) return { ok: false, error: "Please fill all term fields correctly." };
+  const year = await db.academicYear.findFirst({ where: { id: parsed.data.academicYearId, schoolId: session.schoolId } });
+  if (!year) return { ok: false, error: "Academic year not found." };
+  const start = new Date(parsed.data.startDate); const end = new Date(parsed.data.endDate);
+  if (!(start < end)) return { ok: false, error: "Start date must be before end date.", fieldErrors: { endDate: "End date must be after start date." } };
+  await db.term.upsert({ where: { academicYearId_number: { academicYearId: parsed.data.academicYearId, number: parsed.data.number } }, update: { startDate: start, endDate: end }, create: { academicYearId: parsed.data.academicYearId, number: parsed.data.number, startDate: start, endDate: end } });
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "term.upsert", entity: "Term", detail: `${year.year}-T${parsed.data.number}` });
+  return { ok: true, message: "Term saved." };
+}

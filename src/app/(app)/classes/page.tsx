@@ -18,6 +18,7 @@ export default async function ClassesPage() {
         <div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Classes</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Classes / Streams</h1><p className="mt-2 text-muted">Manage class groups, streams, and class teachers.</p></div>
         <div className="flex flex-wrap gap-2">
           <a href="/api/import/templates/classes?format=xlsx" className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-alt">Download template</a>
+          <ButtonLink href="/classes/import" variant="secondary">Import</ButtonLink>
           <ButtonLink href="/classes/new"><Plus className="h-4 w-4" />Add class</ButtonLink>
         </div>
       </div>

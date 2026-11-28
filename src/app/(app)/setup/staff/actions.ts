@@ -1,0 +1,66 @@
+"use server";
+
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { getSession, hashPassword } from "@/lib/auth";
+import { auditLog } from "@/lib/audit";
+
+export type StaffState = { ok: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
+
+const addStaffSchema = z.object({
+  email: z.string().email("Valid email required"),
+  firstName: z.string().trim().optional().default(""),
+  lastName: z.string().trim().optional().default(""),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  role: z.enum(["teacher", "admin"]),
+});
+
+export async function addStaffAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const parsed = addStaffSchema.safeParse({
+    email: String(formData.get("email") || "").trim().toLowerCase(),
+    firstName: String(formData.get("firstName") || "").trim(),
+    lastName: String(formData.get("lastName") || "").trim(),
+    password: String(formData.get("password") || ""),
+    role: String(formData.get("role") || "teacher"),
+  });
+  if (!parsed.success) {
+    const fe = parsed.error.flatten().fieldErrors;
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: { email: fe.email?.[0] || "", password: fe.password?.[0] || "", role: fe.role?.[0] || "" } };
+  }
+  const { email, firstName, lastName, password, role } = parsed.data;
+  const existing = await db.user.findUnique({ where: { email }, include: { profile: true } });
+  if (existing?.profile && existing.profile.schoolId !== session.schoolId) return { ok: false, error: "This email is already associated with another school." };
+  const passwordHash = await hashPassword(password);
+  const user = await db.user.upsert({ where: { email }, update: { firstName, lastName }, create: { email, username: email, firstName, lastName, passwordHash, isActive: true } });
+  await db.staffProfile.upsert({ where: { userId: user.id }, update: { schoolId: session.schoolId, role: role as any, isApproved: true }, create: { userId: user.id, schoolId: session.schoolId, role: role as any, isApproved: true } });
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "staff.upsert", entity: "User", entityId: user.id, detail: email });
+  return { ok: true, message: "Staff saved." };
+}
+
+const resetSchema = z.object({ email: z.string().email("Valid email required"), password: z.string().min(8, "Password must be at least 8 characters") });
+export async function resetPasswordAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const parsed = resetSchema.safeParse({ email: String(formData.get("email") || "").trim().toLowerCase(), password: String(formData.get("password") || "") });
+  if (!parsed.success) { const fe = parsed.error.flatten().fieldErrors; return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: { email: fe.email?.[0] || "", password: fe.password?.[0] || "" } }; }
+  const res = await db.user.updateMany({ where: { email: parsed.data.email, profile: { schoolId: session.schoolId } }, data: { passwordHash: await hashPassword(parsed.data.password) } });
+  if (!res.count) return { ok: false, error: "No staff user found for that email in this school." };
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "staff.password_reset", entity: "User", entityId: parsed.data.email });
+  return { ok: true, message: "Password reset." };
+}
+
+export async function toggleStaffAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const profileId = Number(formData.get("profileId"));
+  const field = String(formData.get("field"));
+  if (!profileId || !["approved","active"].includes(field)) return { ok: false, error: "Invalid request." };
+  const profile = await db.staffProfile.findFirst({ where: { id: profileId, schoolId: session.schoolId }, include: { user: true } });
+  if (!profile) return { ok: false, error: "Staff not found." };
+  if (field === "approved") await db.staffProfile.update({ where: { id: profileId }, data: { isApproved: !profile.isApproved } });
+  if (field === "active") await db.user.update({ where: { id: profile.userId }, data: { isActive: !profile.user.isActive } });
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: `staff.toggle_${field}`, entity: "StaffProfile", entityId: profileId });
+  return { ok: true, message: "Updated." };
+}

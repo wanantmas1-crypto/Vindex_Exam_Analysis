@@ -31,3 +31,21 @@ export const examSchema = z.object({
   kind: z.enum(["opener", "cat", "midterm", "endterm", "project", "practical"]),
   termId: z.coerce.number().int().positive(),
 });
+
+export const classImportRowSchema = z.object({
+  year: z.coerce.number().int().min(2000).max(2100),
+  grade: z.coerce.number().int().min(1).max(12),
+  stream: z.string().min(1).max(20),
+});
+
+export const areaImportRowSchema = z.object({
+  code: z.string().min(1).max(30),
+  name: z.string().min(1).max(120),
+});
+
+export const enrolmentImportRowSchema = z.object({
+  admissionNo: z.string().min(1, "Admission number is required"),
+  year: z.coerce.number().int().min(2000).max(2100),
+  grade: z.coerce.number().int().min(1).max(12),
+  stream: z.string().min(1).max(20),
+});

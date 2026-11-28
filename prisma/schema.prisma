@@ -418,3 +418,15 @@ model OutboundMessage {
   exam        Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
   @@unique([examId, learnerId, guardianId, channel])
 }
+
+model AuditLog {
+  id        Int @id @default(autoincrement())
+  schoolId  Int?
+  userId    Int?
+  action    String
+  entity    String @default("")
+  entityId  String @default("")
+  detail    String @default("")
+  createdAt DateTime @default(now())
+  @@index([schoolId, createdAt])
+}
