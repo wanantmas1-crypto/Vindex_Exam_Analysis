@@ -16,7 +16,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ termId:
     db.school.findUnique({ where: { id: session.schoolId } }),
   ]);
   if (!term || !cls || !school) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const exams = await db.exam.findMany({ where: { termId: tId, schoolId: session.schoolId }, orderBy: { createdAt: "asc" } });
+  const [exams, classTeacherAssign] = await Promise.all([
+    db.exam.findMany({ where: { termId: tId, schoolId: session.schoolId }, orderBy: { createdAt: "asc" } }),
+    db.teachingAssignment.findFirst({ where: { schoolId: session.schoolId, classGroupId: cId }, include: { teacher: true } }).catch(()=>null),
+  ]);
+  const classTeacher = classTeacherAssign ? `${classTeacherAssign.teacher.firstName} ${classTeacherAssign.teacher.lastName}`.trim() : null;
   const learners = (cls.enrolments || []).map((e: any) => e.learner).sort((a:any,b:any)=>`${a.surname} ${a.firstName}`.localeCompare(`${b.surname} ${b.firstName}`));
   const perExam: Record<number, any[]> = {};
   for (const exam of exams) {
@@ -27,13 +31,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ termId:
     for (const s of scores) scoreMap[`${s.learnerId}:${papers.find(p=>p.id===s.paperId)?.learningArea.code}`] = s.status === "absent" ? null : s.rawScore == null ? undefined : Number(s.rawScore);
     perExam[exam.id] = buildClassSheet({ learners: learners.map((l:any)=>({id:l.id, admissionNo:l.admissionNo, name:[l.surname,l.firstName,l.lastName].filter(Boolean).join(" ")})), papers: papers.map(p=>({code:p.learningArea.code,maxScore:Number(p.maxScore),countsForTotal:p.learningArea.countsForTotal,weight:Number(p.weight)})), scores: scoreMap, bands: DEFAULT_BANDS, withRank: true, useWeights: exam.useWeights });
   }
-  const reports = learners.map((l:any) => ({
-    school: { name: school.name, motto: school.motto, address: school.address, logoUrl: school.logoUrl },
-    termLabel: `Term ${term.number} ${term.academicYear.year}`,
-    classLabel: `Grade ${cls.grade} ${cls.stream}`,
-    learner: { name: [l.surname,l.firstName,l.lastName].filter(Boolean).join(" "), admissionNo: l.admissionNo },
-    exams: exams.map(ex => { const row = (perExam[ex.id]||[]).find((r:any)=>r.learner.id===l.id); return { name: ex.name, points: row?.summary.totalPoints ?? "—", max: row?.summary.maxPoints ?? "—", rank: row?.rank ?? "—" }; }),
-  }));
+  const latestExamId = exams[exams.length - 1]?.id;
+  const comments = latestExamId && learners.length ? await db.reportComment.findMany({ where: { examId: latestExamId, learnerId: { in: learners.map((l:any)=>l.id) } } }) : [];
+  const commentMap = new Map(comments.map((c:any)=>[c.learnerId,c]));
+  const reports = learners.map((l:any) => {
+    const examRows = exams.map(ex => { const row = (perExam[ex.id]||[]).find((r:any)=>r.learner.id===l.id); return { name: ex.name, points: row?.summary.totalPoints ?? "—", max: row?.summary.maxPoints ?? "—", rank: row?.rank ?? "—" }; });
+    const totals = examRows.map(e=>typeof e.points==="number"?e.points:null).filter((n):n is number=>n!=null);
+    const c = commentMap.get(l.id);
+    return { school: { name: school.name, motto: school.motto, address: school.address, logoUrl: school.logoUrl }, termLabel: `Term ${term.number} ${term.academicYear.year}`, classLabel: `Grade ${cls.grade} ${cls.stream}`, learner: { name: [l.surname,l.firstName,l.lastName].filter(Boolean).join(" "), admissionNo: l.admissionNo, assessmentNo: l.admissionNo }, classTeacher, exams: examRows, totalPoints: totals.length ? totals.reduce((a,b)=>a+b,0) : "—", avgPoints: totals.length ? (totals.reduce((a,b)=>a+b,0)/totals.length).toFixed(1) : "—", teacherComment: c?.teacherComment, principalComment: c?.principalComment, generatedOn: new Date().toLocaleDateString() };
+  });
   const pdf = await buildTermReportPdf(reports);
   return new NextResponse(Buffer.from(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="term-${tId}-class-${cId}-reports.pdf"` } });
 }
