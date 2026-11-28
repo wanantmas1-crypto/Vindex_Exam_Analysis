@@ -35,7 +35,7 @@ export default async function ReportCardPage({ params }: { params: Promise<{ exa
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-4 flex items-center justify-between print:hidden"><div className="text-sm text-muted">Report Card</div><PrintButton /></div>
+      <div className="mb-4 flex items-center justify-between print:hidden"><div className="text-sm text-muted">Report Card</div><div className="flex gap-2"><a href={`/api/exams/${eId}/report-pdf/${cId}/${lId}`} className="h-10 inline-flex items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">Download PDF</a><PrintButton /></div></div>
       {error && <div className="mb-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm print:hidden">{error}</div>}
       <div className="rounded-2xl border border-border bg-white p-8 shadow-sm print:shadow-none print:border-0">
         <div className="text-center border-b border-border pb-4">

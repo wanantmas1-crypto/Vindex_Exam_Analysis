@@ -32,7 +32,7 @@ export default async function BulkReportsPage({ params }: { params: Promise<{ ex
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between print:hidden"><div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Bulk Reports</p><h1 className="text-2xl font-bold">{exam?.name} — Grade {cls?.grade} {cls?.stream}</h1></div><PrintButton /></div>
+      <div className="mb-4 flex items-center justify-between print:hidden"><div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Bulk Reports</p><h1 className="text-2xl font-bold">{exam?.name} — Grade {cls?.grade} {cls?.stream}</h1></div><div className="flex gap-2"><a href={`/api/exams/${eId}/report-pdf/${cId}`} className="h-10 inline-flex items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">Download PDF</a><PrintButton /></div></div>
       {error && <div className="mb-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm print:hidden">{error}</div>}
       {learners.map((learner:any) => {
         const lScores = scores.filter((s:any)=>s.learnerId===learner.id);
