@@ -5,6 +5,12 @@ import { gradeScore } from "@/lib/cbe/grading";
 
 export const metadata = { title: "Enter Marks" };
 
+function scoreLabel(status: string, raw: unknown) {
+  if (status === "absent") return "AB";
+  if (raw === null || raw === undefined || raw === "") return "—";
+  return String(raw);
+}
+
 async function saveMarks(formData: FormData) {
   "use server";
   const session = await getSession(); if (!session) redirect("/login");
@@ -12,27 +18,56 @@ async function saveMarks(formData: FormData) {
   const examId = Number(formData.get("examId"));
   const classId = Number(formData.get("classId"));
   const areaId = Number(formData.get("areaId"));
+  const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
+  if (!exam || exam.isLocked) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=locked`);
   const learnerIds = formData.getAll("learnerId").map((v) => Number(v));
+  const submission = await db.submission.findUnique({ where: { paperId_classGroupId: { paperId, classGroupId: classId } } });
   for (const lid of learnerIds) {
-    const status = String(formData.get(`status_${lid}`) || "present");
-    const raw = String(formData.get(`score_${lid}`) ?? "").trim();
-    const data: any = { status: status === "absent" ? "absent" : "present", rawScore: status === "absent" || raw === "" ? null : raw, enteredById: session.id };
-    await db.score.upsert({
+    const status = String(formData.get(`status_${lid}`) || "present") === "absent" ? "absent" : "present";
+    const rawStr = String(formData.get(`score_${lid}`) ?? "").trim();
+    const rawScore = status === "absent" || rawStr === "" ? null : rawStr;
+    const existing = await db.score.findUnique({ where: { paperId_learnerId: { paperId, learnerId: lid } } });
+    const oldLabel = existing ? scoreLabel(existing.status, existing.rawScore) : "—";
+    const newLabel = scoreLabel(status, rawScore);
+    const score = await db.score.upsert({
       where: { paperId_learnerId: { paperId, learnerId: lid } },
-      update: data,
-      create: { paperId, learnerId: lid, ...data },
+      update: { status, rawScore: rawScore as any, enteredById: session.id, version: { increment: existing ? 1 : 0 } },
+      create: { paperId, learnerId: lid, status, rawScore: rawScore as any, enteredById: session.id },
     });
+    if (oldLabel !== newLabel) {
+      await db.scoreAudit.create({ data: { scoreId: score.id, oldLabel, newLabel, afterSubmission: !!submission?.submittedAt, changedById: session.id } });
+    }
+  }
+  if (submission?.submittedAt) {
+    await db.submission.update({ where: { id: submission.id }, data: { corrections: { increment: 1 }, lastCorrectionAt: new Date() } });
   }
   redirect(`/exams/${examId}/enter/${classId}/${areaId}?saved=1`);
 }
 
-export default async function EnterMarksPage({ params, searchParams }: { params: Promise<{ examId: string; classId: string; areaId: string }>; searchParams: Promise<{ saved?: string }> }) {
+async function submitMarks(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session) redirect("/login");
+  const paperId = Number(formData.get("paperId"));
+  const examId = Number(formData.get("examId"));
+  const classId = Number(formData.get("classId"));
+  const areaId = Number(formData.get("areaId"));
+  const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
+  if (!exam || exam.isLocked) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=locked`);
+  await db.submission.upsert({
+    where: { paperId_classGroupId: { paperId, classGroupId: classId } },
+    update: { submittedAt: new Date(), submittedById: session.id },
+    create: { paperId, classGroupId: classId, submittedAt: new Date(), submittedById: session.id },
+  });
+  redirect(`/exams/${examId}/enter/${classId}/${areaId}?submitted=1`);
+}
+
+export default async function EnterMarksPage({ params, searchParams }: { params: Promise<{ examId: string; classId: string; areaId: string }>; searchParams: Promise<{ saved?: string; submitted?: string; error?: string }> }) {
   const { examId, classId, areaId } = await params;
-  const { saved } = await searchParams;
+  const { saved, submitted, error: errParam } = await searchParams;
   const session = await getSession();
   const eId = Number(examId), cId = Number(classId), aId = Number(areaId);
   if (!session) notFound();
-  let exam: any, cls: any, area: any, paper: any, learners: any[] = [], scores: any[] = [], error = "";
+  let exam: any, cls: any, area: any, paper: any, submission: any = null, learners: any[] = [], scores: any[] = [], error = "";
   try {
     [exam, cls, area] = await Promise.all([
       db.exam.findFirst({ where: { id: eId, schoolId: session.schoolId } }),
@@ -43,7 +78,10 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
     paper = await db.examPaper.findFirst({ where: { examId: eId, learningAreaId: aId, grade: cls.grade } });
     if (!paper) paper = await db.examPaper.create({ data: { examId: eId, learningAreaId: aId, grade: cls.grade, maxScore: 100 } });
     learners = cls.enrolments.map((e: any) => e.learner).sort((a: any,b: any)=>`${a.surname} ${a.firstName}`.localeCompare(`${b.surname} ${b.firstName}`));
-    scores = await db.score.findMany({ where: { paperId: paper.id, learnerId: { in: learners.map((l:any)=>l.id) } } });
+    [scores, submission] = await Promise.all([
+      db.score.findMany({ where: { paperId: paper.id, learnerId: { in: learners.map((l:any)=>l.id) } } }),
+      db.submission.findUnique({ where: { paperId_classGroupId: { paperId: paper.id, classGroupId: cId } } }),
+    ]);
   } catch (e: any) { error = e.message; }
   const scoreByLearner = new Map(scores.map((s:any)=>[s.learnerId, s]));
   return (
@@ -52,6 +90,9 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
       <h1 className="mt-2 text-3xl font-bold tracking-tight">{area?.name} — Grade {cls?.grade} {cls?.stream}</h1>
       <p className="mt-2 text-muted">{exam?.name} · Max score {String(paper?.maxScore ?? 100)}</p>
       {saved && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Marks saved.</div>}
+      {submitted && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Marks submitted.</div>}
+      {errParam === "locked" && <div className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm">Exam is locked. Unlock it before editing marks.</div>}
+      {submission?.submittedAt && <div className="mt-4 rounded-xl border border-primary/20 bg-primary-soft/40 p-4 text-sm">Submitted {new Date(submission.submittedAt).toLocaleString()}{submission.corrections ? ` · ${submission.corrections} correction(s)` : ""}</div>}
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <form action={saveMarks} className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
         <input type="hidden" name="paperId" value={paper?.id ?? ""} />
@@ -75,7 +116,10 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
             {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class.</td></tr>}
           </tbody>
         </table>
-        <div className="border-t border-border p-4"><button className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white">Save marks</button></div>
+        <div className="flex flex-wrap gap-3 border-t border-border p-4">
+          <button className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white">Save marks</button>
+          <button formAction={submitMarks} className="h-11 rounded-xl border border-border bg-surface px-5 text-sm font-semibold hover:bg-surface-alt">Submit marks</button>
+        </div>
       </form>
     </div>
   );

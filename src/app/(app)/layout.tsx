@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const instant = false;
-import { BookOpenCheck, LayoutDashboard, GraduationCap, Users, BookOpen, ClipboardList, BarChart3, Settings, LogOut } from "lucide-react";
+import { BookOpenCheck, LayoutDashboard, GraduationCap, Users, BookOpen, ClipboardList, BarChart3, Settings, LogOut, UserRound } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { logoutAction } from "@/app/login/actions";
 
@@ -11,6 +11,7 @@ const nav = [
   { href: "/learners", label: "Learners", icon: GraduationCap },
   { href: "/classes", label: "Classes", icon: Users },
   { href: "/areas", label: "Learning Areas", icon: BookOpen },
+  { href: "/guardians", label: "Guardians", icon: UserRound },
   { href: "/analysis", label: "Analysis", icon: BarChart3 },
   { href: "/setup", label: "Setup", icon: Settings },
 ];

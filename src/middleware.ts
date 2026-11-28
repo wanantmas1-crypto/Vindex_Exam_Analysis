@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 const secret = new TextEncoder().encode(process.env.AUTH_SECRET || "dev-secret-change-me");
 const COOKIE = "vx_session";
 
-const publicPaths = ["/login", "/api/auth", "/_next", "/favicon.ico", "/public"];
+const publicPaths = ["/login", "/parents", "/api/auth", "/_next", "/favicon.ico", "/public"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
