@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { buildClassSheet } from "@/lib/cbe/sheet";
@@ -6,12 +7,12 @@ import { DEFAULT_BANDS } from "@/lib/cbe/grading";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ examId: string; classId: string }> }) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session) return apiError(401, "Unauthorized", "UNAUTHORIZED");
   const { examId, classId } = await params;
   const eId = Number(examId), cId = Number(classId);
   const exam = await db.exam.findFirst({ where: { id: eId, schoolId: session.schoolId } });
   const cls = await db.classGroup.findFirst({ where: { id: cId, schoolId: session.schoolId }, include: { enrolments: { include: { learner: true } } } });
-  if (!exam || !cls) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!exam || !cls) return apiError(404, "Not found", "NOT_FOUND");
   const papers = await db.examPaper.findMany({ where: { examId: eId, grade: cls.grade }, include: { learningArea: true }, orderBy: { learningArea: { name: "asc" } } });
   const paperIds = papers.map(p => p.id);
   const learnerIds = cls.enrolments.map((e: any) => e.learnerId);

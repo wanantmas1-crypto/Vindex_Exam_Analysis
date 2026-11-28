@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-auth";
 import * as XLSX from "xlsx";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session) return apiError(401, "Unauthorized", "UNAUTHORIZED");
+  if (session.role !== "admin") return apiError(403, "Forbidden", "FORBIDDEN");
   const format = new URL(req.url).searchParams.get("format") || "xlsx";
   const guardians = await db.guardian.findMany({ where: { schoolId: session.schoolId }, orderBy: { name: "asc" }, take: 5000 });
   const rows = guardians.map((g) => ({ name: g.name, phone: g.phone, email: g.email || "" }));

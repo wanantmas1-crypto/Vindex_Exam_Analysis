@@ -15,7 +15,10 @@ export default async function AreasPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Setup</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Learning Areas</h1><p className="mt-2 text-muted">Manage learning areas and pathway assignments.</p></div>
-        <ButtonLink href="/areas/new"><Plus className="h-4 w-4" />Add area</ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <a href="/api/import/templates/areas?format=xlsx" className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-alt">Download template</a>
+          <ButtonLink href="/areas/new"><Plus className="h-4 w-4" />Add area</ButtonLink>
+        </div>
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
       <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">

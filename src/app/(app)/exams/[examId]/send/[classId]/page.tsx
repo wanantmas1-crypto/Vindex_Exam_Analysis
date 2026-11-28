@@ -7,9 +7,10 @@ export const metadata = { title: "Send Results" };
 
 async function queueMessages(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const examId = Number(formData.get("examId"));
   const classId = Number(formData.get("classId"));
+  if (!Number.isFinite(examId) || !Number.isFinite(classId)) redirect("/exams");
   const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
   if (!exam) return;
   const cls = await db.classGroup.findFirst({ where: { id: classId, schoolId: session.schoolId }, include: { enrolments: { include: { learner: { include: { guardians: true, primaryGuardian: true } } } } } });

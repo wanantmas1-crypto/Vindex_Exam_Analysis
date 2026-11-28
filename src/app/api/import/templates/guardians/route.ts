@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-auth";
 import * as XLSX from "xlsx";
 import { getSession } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session) return apiError(401, "Unauthorized", "UNAUTHORIZED");
   const format = new URL(req.url).searchParams.get("format") || "xlsx";
   const rows = [
     { name: "Jane Doe", phone: "0712345678", email: "jane@example.com", learnerAdmissionNo: "ADM001", relationship: "Mother" },

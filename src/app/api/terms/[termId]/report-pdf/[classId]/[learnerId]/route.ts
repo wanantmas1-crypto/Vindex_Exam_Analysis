@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { buildClassSheet } from "@/lib/cbe/sheet";
@@ -7,7 +8,7 @@ import { buildTermReportPdf } from "@/lib/report-pdf";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ termId: string; classId: string; learnerId: string }> }) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session) return apiError(401, "Unauthorized", "UNAUTHORIZED");
   const { termId, classId, learnerId } = await params;
   const tId = Number(termId), cId = Number(classId), lId = Number(learnerId);
   const [term, cls, learner, school] = await Promise.all([
@@ -16,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ termId:
     db.learner.findFirst({ where: { id: lId, schoolId: session.schoolId } }),
     db.school.findUnique({ where: { id: session.schoolId } }),
   ]);
-  if (!term || !cls || !learner || !school) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!term || !cls || !learner || !school) return apiError(404, "Not found", "NOT_FOUND");
   const [exams, classTeacherAssign] = await Promise.all([
     db.exam.findMany({ where: { termId: tId, schoolId: session.schoolId }, orderBy: { createdAt: "asc" } }),
     db.teachingAssignment.findFirst({ where: { schoolId: session.schoolId, classGroupId: cId }, include: { teacher: true } }).catch(()=>null),

@@ -1,22 +1,34 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { authenticate, createSession, clearSession } from "@/lib/auth";
 
-export type LoginState = { error?: string };
+export type LoginState = { error?: string; fieldErrors?: { email?: string; password?: string } };
+
+const loginSchema = z.object({
+  email: z.string().trim().min(1, "Email or phone is required."),
+  password: z.string().min(1, "Password is required."),
+  next: z.string().optional().default("/dashboard"),
+});
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const identifier = String(formData.get("email") || "");
-  const password = String(formData.get("password") || "");
-  const next = String(formData.get("next") || "/dashboard");
-
-  if (!identifier || !password) return { error: "Email/phone and password are required." };
+  const parsed = loginSchema.safeParse({
+    email: String(formData.get("email") || ""),
+    password: String(formData.get("password") || ""),
+    next: String(formData.get("next") || "/dashboard"),
+  });
+  if (!parsed.success) {
+    const flat = parsed.error.flatten().fieldErrors;
+    return { error: "Please fix the highlighted fields.", fieldErrors: { email: flat.email?.[0], password: flat.password?.[0] } };
+  }
+  const { email: identifier, password, next } = parsed.data;
 
   const user = await authenticate(identifier, password);
   if (!user) return { error: "Invalid credentials, or account not approved." };
 
   await createSession(user);
-  redirect(next.startsWith("/") ? next : "/dashboard");
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
 }
 
 export async function logoutAction() {

@@ -14,7 +14,7 @@ export async function importGuardiansAction(_prev: ImportState, formData: FormDa
 
   const file = formData.get("file") as File | null;
   const csv = String(formData.get("csv") || "");
-  const dryRun = String(formData.get("dryRun") || "") === "1";
+  const dryRun = String(formData.get("intent") || "") === "preview" || String(formData.get("dryRun") || "") === "1";
   const duplicateStrategy = String(formData.get("duplicateStrategy") || "update") === "skip" ? "skip" : "update";
   const { rows, errors } = await parseImportFile(file, csv);
   let imported = 0, skipped = 0; const rowErrors = [...errors];

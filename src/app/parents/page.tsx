@@ -12,6 +12,8 @@ async function parentLogin(formData: FormData) {
   "use server";
   const phone = String(formData.get("phone") || "").trim();
   const password = String(formData.get("password") || "");
+  if (!phone || !password) redirect("/parents?error=missing");
+  if (phone.length < 7) redirect("/parents?error=invalid");
   const guardian = await db.guardian.findFirst({ where: { phone } });
   if (!guardian || !guardian.passwordHash) redirect("/parents?error=1");
   const ok = await verifyPassword(password, guardian.passwordHash);
@@ -30,7 +32,7 @@ export default async function ParentLoginPage({ searchParams }: { searchParams: 
       <p className="text-sm font-semibold uppercase tracking-wider text-primary">Parent Portal</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight">See your child's results</h1>
       <p className="mt-2 text-sm text-muted">Sign in with the phone number and password provided by the school.</p>
-      {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">Invalid phone number or password.</div>}
+      {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{error === "missing" ? "Phone and password are required." : error === "invalid" ? "Enter a valid phone number." : "Invalid phone number or password."}</div>}
       <form action={parentLogin} className="mt-6 space-y-4">
         <div><label className="mb-1.5 block text-sm font-medium">Phone number</label><input name="phone" required className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>
         <div><label className="mb-1.5 block text-sm font-medium">Password</label><input name="password" type="password" required className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>

@@ -20,9 +20,12 @@ export function GuardianImportForm() {
         <div><label className="mb-1.5 block text-sm font-medium">Or paste CSV</label><textarea name="csv" rows={8} className="w-full rounded-xl border border-border bg-bg/40 p-3 text-sm font-mono" placeholder="name,phone,email,relationship,learnerAdmissionNo&#10;Jane Doe,0712345678,jane@example.com,Mother,ADM001" /></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm"><span className="mb-1 block font-medium">Duplicate strategy</span><select name="duplicateStrategy" className="h-10 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="update">Update existing</option><option value="skip">Skip existing</option></select></label>
-          <label className="flex items-center gap-2 text-sm pt-6"><input type="checkbox" name="dryRun" value="1" /> Dry run (validate only)</label>
+          <div className="text-xs text-muted pt-6">Preview first to catch errors, then import.</div>
         </div>
-        <button disabled={pending} className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60">{pending ? "Importing..." : "Run import"}</button>
+        <div className="flex flex-wrap gap-3">
+          <button disabled={pending} name="intent" value="preview" className="h-11 rounded-xl border border-border bg-surface px-5 text-sm font-semibold hover:bg-surface-alt disabled:opacity-60">{pending ? "Working..." : "Preview (dry run)"}</button>
+          <button disabled={pending} name="intent" value="commit" className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60">{pending ? "Working..." : "Import now"}</button>
+        </div>
       </form>
       {state.done && (
         <div className={`rounded-xl border p-4 text-sm ${state.errors.length ? "border-warning/30 bg-warning/10" : "border-success/20 bg-success/10 text-success"}`}>
