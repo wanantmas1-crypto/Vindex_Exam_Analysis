@@ -38,6 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <div className="text-sm font-medium">{session?.name || "User"}</div>
               <div className="text-xs text-muted capitalize">{session?.role || "staff"}</div>
             </div>
+            <Link href="/account/password" className="hidden sm:inline-flex h-10 items-center rounded-xl border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-alt">Password</Link>
             <form action={logoutAction}>
               <button className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-alt">
                 <LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span>

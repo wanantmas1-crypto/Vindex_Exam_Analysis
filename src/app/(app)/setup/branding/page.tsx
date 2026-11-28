@@ -11,7 +11,15 @@ async function saveBranding(formData: FormData) {
   const motto = String(formData.get("motto") || "").trim();
   const address = String(formData.get("address") || "").trim();
   const knecCode = String(formData.get("knecCode") || "").trim();
-  await db.school.update({ where: { id: session.schoolId }, data: { name, motto, address, knecCode } });
+  const logoUrlInput = String(formData.get("logoUrl") || "").trim();
+  const file = formData.get("logoFile") as File | null;
+  let logoUrl = logoUrlInput;
+  if (file && file.size > 0 && file.size < 1024 * 1024 * 2) {
+    const buf = Buffer.from(await file.arrayBuffer());
+    const mime = file.type || "image/png";
+    logoUrl = `data:${mime};base64,${buf.toString("base64")}`;
+  }
+  await db.school.update({ where: { id: session.schoolId }, data: { name, motto, address, knecCode, ...(logoUrl ? { logoUrl } : {}) } });
   redirect("/setup/branding?saved=1");
 }
 
@@ -26,10 +34,13 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
       {saved && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Saved.</div>}
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <form action={saveBranding} className="mt-6 space-y-4 rounded-2xl border border-border bg-surface p-6 shadow-sm">
+        {school?.logoUrl && <img src={school.logoUrl} alt="School logo" className="h-20 w-20 rounded-xl border border-border object-contain bg-white p-1" />}
         <div><label className="mb-1.5 block text-sm font-medium">School name</label><input name="name" defaultValue={school?.name || ""} required className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>
         <div><label className="mb-1.5 block text-sm font-medium">Motto</label><input name="motto" defaultValue={school?.motto || ""} className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>
         <div><label className="mb-1.5 block text-sm font-medium">Address</label><input name="address" defaultValue={school?.address || ""} className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>
         <div><label className="mb-1.5 block text-sm font-medium">KNEC Code</label><input name="knecCode" defaultValue={school?.knecCode || ""} className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>
+        <div><label className="mb-1.5 block text-sm font-medium">Logo URL</label><input name="logoUrl" defaultValue={school?.logoUrl?.startsWith("data:") ? "" : (school?.logoUrl || "")} className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" placeholder="https://..." /></div>
+        <div><label className="mb-1.5 block text-sm font-medium">Or upload logo (max 2MB)</label><input type="file" name="logoFile" accept="image/*" className="block w-full text-sm" /></div>
         <button className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white">Save branding</button>
       </form>
     </div>

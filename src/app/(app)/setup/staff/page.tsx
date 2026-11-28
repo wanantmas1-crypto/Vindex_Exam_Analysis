@@ -27,13 +27,26 @@ async function addStaff(formData: FormData) {
   redirect("/setup/staff");
 }
 
-export default async function StaffPage() {
+async function resetPassword(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const password = String(formData.get("password") || "");
+  if (!email || !password) return;
+  const passwordHash = await hashPassword(password);
+  await db.user.updateMany({ where: { email }, data: { passwordHash } });
+  redirect("/setup/staff?reset=1");
+}
+
+export default async function StaffPage({ searchParams }: { searchParams: Promise<{ reset?: string }> }) {
   const session = await getSession();
+  const { reset } = await searchParams;
   let staff: any[] = []; let error = "";
   try { if (session) staff = await db.staffProfile.findMany({ where: { schoolId: session.schoolId }, include: { user: true }, orderBy: { user: { firstName: "asc" } } }); } catch (e: any) { error = e.message; }
   return (
     <div className="max-w-5xl">
       <p className="text-sm font-semibold uppercase tracking-wider text-primary">Setup</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Staff</h1>
+      {reset && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Password reset.</div>}
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <form action={addStaff} className="mt-6 grid gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-5">
         <input name="firstName" placeholder="First name" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
@@ -42,6 +55,11 @@ export default async function StaffPage() {
         <select name="role" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="teacher">Teacher</option><option value="admin">Admin</option></select>
         <input name="password" placeholder="Password" defaultValue="Vindex@1234" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
         <button className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white sm:col-span-5">Add / update staff</button>
+      </form>
+      <form action={resetPassword} className="mt-4 grid gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-3">
+        <input name="email" type="email" placeholder="Staff email" required className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
+        <input name="password" type="password" placeholder="New password" required className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
+        <button className="h-10 rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">Reset password</button>
       </form>
       <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"><table className="w-full text-sm"><thead className="bg-bg/60 text-left text-muted"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Approved</th></tr></thead><tbody>{staff.map(s=><tr key={s.id} className="border-t border-border"><td className="px-4 py-3 font-medium">{s.user.firstName} {s.user.lastName}</td><td className="px-4 py-3 text-muted">{s.user.email}</td><td className="px-4 py-3 text-muted capitalize">{s.role}</td><td className="px-4 py-3 text-muted">{s.isApproved ? "Yes" : "No"}</td></tr>)}{!staff.length && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted">No staff found.</td></tr>}</tbody></table></div>
     </div>
