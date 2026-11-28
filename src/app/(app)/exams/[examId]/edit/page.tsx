@@ -8,11 +8,9 @@ async function updateExam(formData: FormData) {
   "use server";
   const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const examId = Number(formData.get("examId"));
-  const name = String(formData.get("name") || "").trim();
-  const kind = String(formData.get("kind") || "cat") as any;
-  const termId = Number(formData.get("termId"));
-  if (!examId || !name || !termId) return;
-  await db.exam.updateMany({ where: { id: examId, schoolId: session.schoolId }, data: { name, kind, termId } });
+  const parsed = (await import("@/lib/validators")).examSchema.safeParse({ name: String(formData.get("name") || "").trim(), kind: String(formData.get("kind") || "cat"), termId: formData.get("termId") });
+  if (!examId || !parsed.success) redirect(`/exams/${examId}/edit?error=invalid`);
+  await db.exam.updateMany({ where: { id: examId, schoolId: session.schoolId }, data: { name: parsed.data.name, kind: parsed.data.kind as any, termId: parsed.data.termId } });
   redirect(`/exams/${examId}`);
 }
 

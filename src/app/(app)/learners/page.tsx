@@ -16,7 +16,7 @@ export default async function LearnersPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Learners</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Learners</h1><p className="mt-2 text-muted">Manage learner records and enrolments.</p></div>
-        <div className="flex gap-2"><ButtonLink href="/learners/import" variant="secondary">Import CSV</ButtonLink><ButtonLink href="/learners/new"><Plus className="h-4 w-4" />Add learner</ButtonLink></div>
+        <div className="flex flex-wrap gap-2"><a href="/api/exports/learners?format=xlsx" className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-alt">Export XLSX</a><a href="/api/exports/learners?format=csv" className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-alt">Export CSV</a><ButtonLink href="/learners/import" variant="secondary">Import</ButtonLink><ButtonLink href="/learners/new"><Plus className="h-4 w-4" />Add learner</ButtonLink></div>
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
       <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">

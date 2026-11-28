@@ -1,18 +1,17 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { assertAdmin } from "@/lib/permissions";
+import { examSchema } from "@/lib/validators";
 
 export const metadata = { title: "New Exam" };
 
 async function createExam(formData: FormData) {
   "use server";
-  const session = await getSession();
-  if (!session) redirect("/login");
-  const name = String(formData.get("name") || "").trim();
-  const kind = String(formData.get("kind") || "cat") as any;
-  const termId = Number(formData.get("termId"));
-  if (!name || !termId) return;
-  const exam = await db.exam.create({ data: { schoolId: session.schoolId, termId, name, kind } });
+  const session = assertAdmin(await getSession());
+  const parsed = examSchema.safeParse({ name: String(formData.get("name") || "").trim(), kind: String(formData.get("kind") || "cat"), termId: formData.get("termId") });
+  if (!parsed.success) redirect("/exams/new?error=invalid");
+  const exam = await db.exam.create({ data: { schoolId: session.schoolId, termId: parsed.data.termId, name: parsed.data.name, kind: parsed.data.kind as any } });
   redirect(`/exams/${exam.id}`);
 }
 

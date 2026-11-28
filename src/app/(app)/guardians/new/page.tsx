@@ -2,22 +2,26 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { hashPassword } from "@/lib/auth";
+import { assertAdmin } from "@/lib/permissions";
+import { guardianImportRowSchema } from "@/lib/validators";
 
 export const metadata = { title: "Add Guardian" };
 
 async function createGuardian(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
-  const name = String(formData.get("name") || "").trim();
-  const phone = String(formData.get("phone") || "").trim();
-  const email = String(formData.get("email") || "").trim();
+  const session = assertAdmin(await getSession());
   const password = String(formData.get("password") || "").trim();
-  if (!name || !phone) return;
+  const parsed = guardianImportRowSchema.safeParse({
+    name: String(formData.get("name") || "").trim(),
+    phone: String(formData.get("phone") || "").trim(),
+    email: String(formData.get("email") || "").trim(),
+  });
+  if (!parsed.success) redirect("/guardians/new?error=invalid");
   const passwordHash = password ? await hashPassword(password) : "";
   await db.guardian.upsert({
-    where: { schoolId_phone: { schoolId: session.schoolId, phone } },
-    update: { name, email, ...(passwordHash ? { passwordHash, mustSetPassword: false } : {}) },
-    create: { schoolId: session.schoolId, name, phone, email, passwordHash, mustSetPassword: !passwordHash },
+    where: { schoolId_phone: { schoolId: session.schoolId, phone: parsed.data.phone } },
+    update: { name: parsed.data.name, email: parsed.data.email || "", ...(passwordHash ? { passwordHash, mustSetPassword: false } : {}) },
+    create: { schoolId: session.schoolId, name: parsed.data.name, phone: parsed.data.phone, email: parsed.data.email || "", passwordHash, mustSetPassword: !passwordHash },
   });
   redirect("/guardians");
 }

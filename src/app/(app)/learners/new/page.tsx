@@ -1,22 +1,28 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { assertAdmin } from "@/lib/permissions";
+import { learnerImportRowSchema } from "@/lib/validators";
 
 export const metadata = { title: "Add Learner" };
 
 async function createLearner(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
-  const admissionNo = String(formData.get("admissionNo") || "").trim();
-  const firstName = String(formData.get("firstName") || "").trim();
-  const surname = String(formData.get("surname") || "").trim();
-  const lastName = String(formData.get("lastName") || "").trim();
-  const gender = String(formData.get("gender") || "") as any;
-  if (!admissionNo || !firstName) return;
+  const session = assertAdmin(await getSession());
+  const genderRaw = String(formData.get("gender") || "").trim().toUpperCase();
+  const parsed = learnerImportRowSchema.safeParse({
+    admissionNo: String(formData.get("admissionNo") || "").trim(),
+    firstName: String(formData.get("firstName") || "").trim(),
+    surname: String(formData.get("surname") || "").trim(),
+    lastName: String(formData.get("lastName") || "").trim(),
+    gender: genderRaw === "M" || genderRaw === "F" ? genderRaw : null,
+  });
+  if (!parsed.success) redirect("/learners/new?error=invalid");
+  const { admissionNo, firstName, surname, lastName, gender } = parsed.data;
   await db.learner.upsert({
     where: { schoolId_admissionNo: { schoolId: session.schoolId, admissionNo } },
-    update: { firstName, surname, lastName, gender: gender || null },
-    create: { schoolId: session.schoolId, admissionNo, firstName, surname, lastName, gender: gender || null },
+    update: { firstName, surname: surname || "", lastName: lastName || "", gender: gender as any },
+    create: { schoolId: session.schoolId, admissionNo, firstName, surname: surname || "", lastName: lastName || "", gender: gender as any },
   });
   redirect("/learners");
 }

@@ -1,15 +1,17 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { assertAdmin } from "@/lib/permissions";
+import { areaSchema } from "@/lib/validators";
 
 export const metadata = { title: "Add Learning Area" };
 
 async function createArea(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
-  const code = String(formData.get("code") || "").trim().toUpperCase();
-  const name = String(formData.get("name") || "").trim();
-  if (!code || !name) return;
+  const session = assertAdmin(await getSession());
+  const parsed = areaSchema.safeParse({ code: String(formData.get("code") || "").trim().toUpperCase(), name: String(formData.get("name") || "").trim(), kind: "core" });
+  if (!parsed.success) redirect("/areas/new?error=invalid");
+  const { code, name } = parsed.data;
   await db.learningArea.upsert({ where: { schoolId_code: { schoolId: session.schoolId, code } }, update: { name }, create: { schoolId: session.schoolId, code, name } });
   redirect("/areas");
 }

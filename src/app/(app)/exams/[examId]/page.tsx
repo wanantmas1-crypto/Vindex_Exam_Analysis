@@ -7,7 +7,7 @@ export const metadata = { title: "Exam" };
 
 async function addPaper(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const examId = Number(formData.get("examId"));
   const learningAreaId = Number(formData.get("learningAreaId"));
   const grade = Number(formData.get("grade"));
@@ -23,7 +23,7 @@ async function addPaper(formData: FormData) {
 
 async function toggleLock(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const examId = Number(formData.get("examId"));
   const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
   if (!exam) return;
@@ -33,7 +33,7 @@ async function toggleLock(formData: FormData) {
 
 async function toggleRelease(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
   const examId = Number(formData.get("examId"));
   const classGroupId = Number(formData.get("classGroupId"));
   const existing = await db.resultRelease.findUnique({ where: { examId_classGroupId: { examId, classGroupId } } });

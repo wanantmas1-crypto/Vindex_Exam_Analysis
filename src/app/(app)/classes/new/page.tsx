@@ -1,16 +1,17 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { assertAdmin } from "@/lib/permissions";
+import { classSchema } from "@/lib/validators";
 
 export const metadata = { title: "Add Class" };
 
 async function createClass(formData: FormData) {
   "use server";
-  const session = await getSession(); if (!session) redirect("/login");
-  const academicYearId = Number(formData.get("academicYearId"));
-  const grade = Number(formData.get("grade"));
-  const stream = String(formData.get("stream") || "").trim().toUpperCase();
-  if (!academicYearId || !grade || !stream) return;
+  const session = assertAdmin(await getSession());
+  const parsed = classSchema.safeParse({ academicYearId: formData.get("academicYearId"), grade: formData.get("grade"), stream: String(formData.get("stream") || "").trim().toUpperCase() });
+  if (!parsed.success) redirect("/classes/new?error=invalid");
+  const { academicYearId, grade, stream } = parsed.data;
   await db.classGroup.upsert({
     where: { schoolId_academicYearId_grade_stream: { schoolId: session.schoolId, academicYearId, grade, stream } },
     update: {},
