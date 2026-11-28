@@ -1,0 +1,29 @@
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { ButtonLink } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+
+export const metadata = { title: "Classes" };
+
+export default async function ClassesPage() {
+  const session = await getSession();
+  let classes: any[] = []; let error = "";
+  try {
+    if (session) classes = await db.classGroup.findMany({ where: { schoolId: session.schoolId }, include: { academicYear: true, classTeacher: true, _count: { select: { enrolments: true } } }, orderBy: [{ grade: "asc" }, { stream: "asc" }], take: 200 });
+  } catch (e: any) { error = e.message; }
+  return (
+    <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Classes</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Classes / Streams</h1><p className="mt-2 text-muted">Manage class groups, streams, and class teachers.</p></div>
+        <ButtonLink href="/classes/new"><Plus className="h-4 w-4" />Add class</ButtonLink>
+      </div>
+      {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
+      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <table className="w-full text-sm"><thead className="bg-bg/60 text-left text-muted"><tr><th className="px-4 py-3 font-medium">Class</th><th className="px-4 py-3 font-medium">Year</th><th className="px-4 py-3 font-medium">Teacher</th><th className="px-4 py-3 font-medium">Learners</th></tr></thead>
+          <tbody>{classes.map((c) => (<tr key={c.id} className="border-t border-border"><td className="px-4 py-3 font-medium">Grade {c.grade} {c.stream}</td><td className="px-4 py-3 text-muted">{c.academicYear?.year}</td><td className="px-4 py-3 text-muted">{c.classTeacher ? `${c.classTeacher.firstName} ${c.classTeacher.lastName}`.trim() : "—"}</td><td className="px-4 py-3 text-muted">{c._count.enrolments}</td></tr>))}
+            {!classes.length && !error && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No classes found.</td></tr>}
+          </tbody></table>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { getSession } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+export const metadata = { title: "Setup" };
+
+export default async function SetupPage() {
+  const session = await getSession();
+  let counts: any = null;
+  try {
+    if (session) {
+      const [years, terms, classes, areas, assignments, learners] = await Promise.all([
+        db.academicYear.count({ where: { schoolId: session.schoolId } }),
+        db.term.count({ where: { academicYear: { schoolId: session.schoolId } } }),
+        db.classGroup.count({ where: { schoolId: session.schoolId } }),
+        db.learningArea.count({ where: { schoolId: session.schoolId } }),
+        db.teachingAssignment.count({ where: { schoolId: session.schoolId } }),
+        db.learner.count({ where: { schoolId: session.schoolId } }),
+      ]);
+      counts = { years, terms, classes, areas, assignments, learners };
+    }
+  } catch {}
+  const items = [
+    { href: "/classes", label: "Classes / Streams", desc: "Create class groups and assign class teachers.", count: counts?.classes },
+    { href: "/areas", label: "Learning Areas", desc: "Define subjects/learning areas and pathways.", count: counts?.areas },
+    { href: "/learners", label: "Learners", desc: "Add learners and manage enrolments.", count: counts?.learners },
+    { href: "/exams", label: "Exams", desc: "Create exam papers and mark schedules.", count: undefined },
+    { href: "/setup/years", label: "Academic Years & Terms", desc: "Set up years, terms, and reporting dates.", count: counts ? `${counts.years}/${counts.terms}` : undefined },
+    { href: "/setup/assignments", label: "Teaching Assignments", desc: "Assign teachers to class learning areas.", count: counts?.assignments },
+  ];
+  return (
+    <div>
+      <p className="text-sm font-semibold uppercase tracking-wider text-primary">Setup</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight">School setup</h1>
+      <p className="mt-2 text-muted">Configure the school structure needed before mark entry and analysis.</p>
+      <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {items.map((item) => (
+          <Link key={item.href} href={item.href} className="rounded-2xl border border-border bg-surface p-5 shadow-sm transition hover:shadow-[var(--shadow)]">
+            <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">{item.label}</h2><p className="mt-1 text-sm leading-6 text-muted">{item.desc}</p></div>{item.count !== undefined && <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">{item.count}</span>}</div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
