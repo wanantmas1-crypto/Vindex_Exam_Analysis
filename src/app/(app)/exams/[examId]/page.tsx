@@ -42,6 +42,23 @@ async function toggleRelease(formData: FormData) {
   redirect(`/exams/${examId}`);
 }
 
+async function deletePaper(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
+  const examId = Number(formData.get("examId"));
+  const paperId = Number(formData.get("paperId"));
+  await db.examPaper.deleteMany({ where: { id: paperId, exam: { id: examId, schoolId: session.schoolId } } });
+  redirect(`/exams/${examId}`);
+}
+
+async function deleteExam(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session || session.role !== "admin") redirect("/login");
+  const examId = Number(formData.get("examId"));
+  await db.exam.deleteMany({ where: { id: examId, schoolId: session.schoolId } });
+  redirect("/exams");
+}
+
 export default async function ExamDetailPage({ params }: { params: Promise<{ examId: string }> }) {
   const { examId } = await params;
   const id = Number(examId);
@@ -74,7 +91,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
           <h1 className="mt-2 text-3xl font-bold tracking-tight">{exam?.name || "Exam"}</h1>
           <p className="mt-2 text-muted">{exam ? `T${exam.term.number} ${exam.term.academicYear.year} · ${exam.kind} · ${exam.isLocked ? "Locked" : "Open"}` : ""}</p>
         </div>
-        {exam && <div className="flex gap-2"><form action={toggleLock}><input type="hidden" name="examId" value={exam.id} /><button className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">{exam.isLocked ? "Unlock" : "Lock"}</button></form><Link href={`/exams/${exam.id}/analysis`} className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white">View analysis</Link></div>}
+        {exam && <div className="flex flex-wrap gap-2"><form action={toggleLock}><input type="hidden" name="examId" value={exam.id} /><button className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">{exam.isLocked ? "Unlock" : "Lock"}</button></form><Link href={`/exams/${exam.id}/analysis`} className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white">View analysis</Link>{session?.role === "admin" && <form action={deleteExam}><input type="hidden" name="examId" value={exam.id} /><button className="h-11 rounded-xl border border-danger/30 text-danger px-4 text-sm font-semibold hover:bg-danger/10">Delete exam</button></form>}</div>}
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
       {exam && (
@@ -85,6 +102,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
               {exam.papers.map((p: any) => (
                 <div key={p.id} className="flex items-center justify-between rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
                   <div><div className="font-medium">{p.learningArea.name}</div><div className="text-muted">{p.learningArea.code} · Grade {p.grade} · Max {String(p.maxScore)}</div></div>
+                  <form action={deletePaper}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="paperId" value={p.id} /><button className="text-xs text-danger hover:underline">Delete</button></form>
                 </div>
               ))}
               {!exam.papers.length && <p className="text-sm text-muted">No papers configured for this exam.</p>}

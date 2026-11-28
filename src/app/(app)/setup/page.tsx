@@ -31,6 +31,7 @@ export default async function SetupPage() {
     { href: "/setup/comments", label: "Comment Bank", desc: "Reusable teacher/principal report comments.", count: undefined },
     { href: "/setup/grading", label: "Grading Scales", desc: "View CBE grading bands and scheme.", count: undefined },
     { href: "/setup/branding", label: "School Branding", desc: "School name, logo, address, and motto.", count: undefined },
+    { href: "/setup/audit", label: "Audit Log", desc: "Track mark changes and post-submission corrections.", count: undefined },
   ];
   return (
     <div>
