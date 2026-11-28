@@ -24,9 +24,13 @@ export default async function SetupPage() {
     { href: "/classes", label: "Classes / Streams", desc: "Create class groups and assign class teachers.", count: counts?.classes },
     { href: "/areas", label: "Learning Areas", desc: "Define subjects/learning areas and pathways.", count: counts?.areas },
     { href: "/learners", label: "Learners", desc: "Add learners and manage enrolments.", count: counts?.learners },
-    { href: "/exams", label: "Exams", desc: "Create exam papers and mark schedules.", count: undefined },
     { href: "/setup/years", label: "Academic Years & Terms", desc: "Set up years, terms, and reporting dates.", count: counts ? `${counts.years}/${counts.terms}` : undefined },
+    { href: "/setup/staff", label: "Staff", desc: "Manage staff accounts and roles.", count: undefined },
     { href: "/setup/assignments", label: "Teaching Assignments", desc: "Assign teachers to class learning areas.", count: counts?.assignments },
+    { href: "/guardians", label: "Guardians", desc: "Manage parents/guardians and portal access.", count: undefined },
+    { href: "/setup/comments", label: "Comment Bank", desc: "Reusable teacher/principal report comments.", count: undefined },
+    { href: "/setup/grading", label: "Grading Scales", desc: "View CBE grading bands and scheme.", count: undefined },
+    { href: "/setup/branding", label: "School Branding", desc: "School name, logo, address, and motto.", count: undefined },
   ];
   return (
     <div>

@@ -31,27 +31,40 @@ async function toggleLock(formData: FormData) {
   redirect(`/exams/${examId}`);
 }
 
+async function toggleRelease(formData: FormData) {
+  "use server";
+  const session = await getSession(); if (!session) redirect("/login");
+  const examId = Number(formData.get("examId"));
+  const classGroupId = Number(formData.get("classGroupId"));
+  const existing = await db.resultRelease.findUnique({ where: { examId_classGroupId: { examId, classGroupId } } });
+  if (existing) await db.resultRelease.delete({ where: { id: existing.id } });
+  else await db.resultRelease.create({ data: { examId, classGroupId, releasedById: session.id } });
+  redirect(`/exams/${examId}`);
+}
+
 export default async function ExamDetailPage({ params }: { params: Promise<{ examId: string }> }) {
   const { examId } = await params;
   const id = Number(examId);
   const session = await getSession();
   if (!session || !Number.isFinite(id)) notFound();
-  let exam: any = null; let classes: any[] = []; let areas: any[] = []; let error = "";
+  let exam: any = null; let classes: any[] = []; let areas: any[] = []; let releases: any[] = []; let error = "";
   try {
     exam = await db.exam.findFirst({
       where: { id, schoolId: session.schoolId },
       include: { term: { include: { academicYear: true } }, papers: { include: { learningArea: true }, orderBy: [{ learningArea: { name: "asc" } }] } },
     });
     if (exam) {
-      [classes, areas] = await Promise.all([
+      [classes, areas, releases] = await Promise.all([
         db.classGroup.findMany({ where: { schoolId: session.schoolId, academicYearId: exam.term.academicYearId }, orderBy: [{ grade: "asc" }, { stream: "asc" }] }),
         db.learningArea.findMany({ where: { schoolId: session.schoolId }, orderBy: { name: "asc" } }),
+        db.resultRelease.findMany({ where: { examId: id } }),
       ]);
     }
   } catch (e: any) { error = e.message; }
   if (!exam && !error) notFound();
 
   const grades = [...new Set(classes.map((c: any) => c.grade))].sort((a,b)=>a-b);
+  const releasedSet = new Set(releases.map((r: any) => r.classGroupId));
 
   return (
     <div>
@@ -90,8 +103,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
               {classes.map((c: any) => (
                 <div key={c.id} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="font-medium">Grade {c.grade} {c.stream}</div>
-                    <Link href={`/exams/${exam.id}/sheet/${c.id}`} className="text-primary hover:underline">Sheet</Link>
+                    <div className="font-medium">Grade {c.grade} {c.stream} {releasedSet.has(c.id) && <span className="ml-2 rounded-full bg-success/15 px-2 py-0.5 text-[11px] text-success">Released</span>}</div>
+                    <div className="flex items-center gap-3"><Link href={`/exams/${exam.id}/sheet/${c.id}`} className="text-primary hover:underline">Sheet</Link><Link href={`/exams/${exam.id}/compare/${c.id}`} className="text-primary hover:underline">Compare</Link><form action={toggleRelease}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="classGroupId" value={c.id} /><button className="text-primary hover:underline">{releasedSet.has(c.id) ? "Unrelease" : "Release"}</button></form></div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {exam.papers.filter((p: any) => p.grade === c.grade).map((p: any) => (

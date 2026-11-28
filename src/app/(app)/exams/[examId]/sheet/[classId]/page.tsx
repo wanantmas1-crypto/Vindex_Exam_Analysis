@@ -30,9 +30,14 @@ export default async function ClassSheetPage({ params }: { params: Promise<{ exa
 
   return (
     <div>
-      <p className="text-sm font-semibold uppercase tracking-wider text-primary">Class Sheet</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight">{exam?.name || "Exam"} — Grade {cls?.grade} {cls?.stream}</h1>
-      <p className="mt-2 text-muted">Raw marks are stored; grades and rankings are computed from CBE bands.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wider text-primary">Class Sheet</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">{exam?.name || "Exam"} — Grade {cls?.grade} {cls?.stream}</h1>
+          <p className="mt-2 text-muted">Raw marks are stored; grades and rankings are computed from CBE bands.</p>
+        </div>
+        <a href={`/api/exams/${eId}/sheet/${cId}/export`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-5 text-sm font-semibold hover:bg-surface-alt">Export CSV</a>
+      </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
       <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
         <table className="w-full min-w-[720px] text-sm">

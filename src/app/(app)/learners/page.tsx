@@ -21,7 +21,7 @@ export default async function LearnersPage() {
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
       <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
         <table className="w-full text-sm"><thead className="bg-bg/60 text-left text-muted"><tr><th className="px-4 py-3 font-medium">Name</th><th className="px-4 py-3 font-medium">Admission No</th><th className="px-4 py-3 font-medium">Gender</th><th className="px-4 py-3 font-medium">Status</th></tr></thead>
-          <tbody>{learners.map((l) => (<tr key={l.id} className="border-t border-border"><td className="px-4 py-3 font-medium">{[l.surname, l.firstName, l.lastName].filter(Boolean).join(" ")}</td><td className="px-4 py-3 text-muted">{l.admissionNo}</td><td className="px-4 py-3 text-muted">{l.gender || "—"}</td><td className="px-4 py-3 text-muted capitalize">{l.status}</td></tr>))}
+          <tbody>{learners.map((l) => (<tr key={l.id} className="border-t border-border"><td className="px-4 py-3 font-medium"><Link href={`/learners/${l.id}`} className="text-primary hover:underline">{[l.surname, l.firstName, l.lastName].filter(Boolean).join(" ")}</Link></td><td className="px-4 py-3 text-muted">{l.admissionNo}</td><td className="px-4 py-3 text-muted">{l.gender || "—"}</td><td className="px-4 py-3 text-muted capitalize">{l.status}</td></tr>))}
             {!learners.length && !error && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners found.</td></tr>}
           </tbody></table>
       </div>
