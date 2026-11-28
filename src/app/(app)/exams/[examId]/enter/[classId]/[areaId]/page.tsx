@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { gradeScore } from "@/lib/cbe/grading";
+import { canEnterMarks } from "@/lib/permissions";
 import { MarkAutosave } from "./autosave";
 
 export const metadata = { title: "Enter Marks" };
@@ -21,6 +22,7 @@ async function saveMarks(formData: FormData) {
   const areaId = Number(formData.get("areaId"));
   const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
   if (!exam || exam.isLocked) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=locked`);
+  if (!(await canEnterMarks(session, classId, areaId))) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=forbidden`);
   const learnerIds = formData.getAll("learnerId").map((v) => Number(v));
   const submission = await db.submission.findUnique({ where: { paperId_classGroupId: { paperId, classGroupId: classId } } });
   for (const lid of learnerIds) {
@@ -54,6 +56,7 @@ async function submitMarks(formData: FormData) {
   const areaId = Number(formData.get("areaId"));
   const exam = await db.exam.findFirst({ where: { id: examId, schoolId: session.schoolId } });
   if (!exam || exam.isLocked) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=locked`);
+  if (!(await canEnterMarks(session, classId, areaId))) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=forbidden`);
   await db.submission.upsert({
     where: { paperId_classGroupId: { paperId, classGroupId: classId } },
     update: { submittedAt: new Date(), submittedById: session.id },
@@ -69,6 +72,7 @@ async function importMarks(formData: FormData) {
   const examId = Number(formData.get("examId"));
   const classId = Number(formData.get("classId"));
   const areaId = Number(formData.get("areaId"));
+  if (!(await canEnterMarks(session, classId, areaId))) redirect(`/exams/${examId}/enter/${classId}/${areaId}?error=forbidden`);
   const file = formData.get("file") as File | null;
   const text = file && file.size ? await file.text() : "";
   if (!text) redirect(`/exams/${examId}/enter/${classId}/${areaId}`);
@@ -120,6 +124,7 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
       {saved && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Marks saved.</div>}
       {submitted && <div className="mt-4 rounded-xl border border-success/20 bg-success/10 p-4 text-sm text-success">Marks submitted.</div>}
       {errParam === "locked" && <div className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm">Exam is locked. Unlock it before editing marks.</div>}
+      {errParam === "forbidden" && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">You are not assigned to enter marks for this class/learning area.</div>}
       {submission?.submittedAt && <div className="mt-4 rounded-xl border border-primary/20 bg-primary-soft/40 p-4 text-sm">Submitted {new Date(submission.submittedAt).toLocaleString()}{submission.corrections ? ` · ${submission.corrections} correction(s)` : ""}</div>}
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <div className="mt-4"><MarkAutosave examId={eId} classId={cId} areaId={aId} /></div>
@@ -154,6 +159,7 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
         <input type="hidden" name="paperId" value={paper?.id ?? ""} /><input type="hidden" name="examId" value={eId} /><input type="hidden" name="classId" value={cId} /><input type="hidden" name="areaId" value={aId} />
         <div><label className="mb-1 block text-xs text-muted">Import marks CSV (admissionNo,raw)</label><input type="file" name="file" accept=".csv,text/csv" className="text-sm" /></div>
         <button className="h-10 rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">Import CSV</button>
+        <a href={`/api/exams/${eId}/template/${cId}/${aId}`} className="h-10 inline-flex items-center rounded-xl border border-border bg-bg/40 px-4 text-sm font-semibold hover:bg-surface-alt">Download template</a>
       </form>
     </div>
   );

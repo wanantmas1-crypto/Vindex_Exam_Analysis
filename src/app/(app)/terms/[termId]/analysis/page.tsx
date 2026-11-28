@@ -53,7 +53,7 @@ export default async function TermAnalysisPage({ params }: { params: Promise<{ t
       <div className="mt-6 space-y-6">
         {classSummaries.map(({ cls, ranked }) => (
           <section key={cls.id} className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-            <h2 className="text-lg font-semibold">Grade {cls.grade} {cls.stream}</h2>
+            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Grade {cls.grade} {cls.stream}</h2><a href={`/terms/${tId}/reports/${cls.id}`} className="text-sm font-medium text-primary hover:underline">Term reports</a></div>
             <div className="mt-4 overflow-x-auto"><table className="w-full text-sm"><thead className="bg-bg/60 text-left text-muted"><tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Learner</th><th className="px-3 py-2">Exams counted</th><th className="px-3 py-2">Avg points</th></tr></thead><tbody>{ranked.map((r:any,i:number)=><tr key={r.name+i} className="border-t border-border"><td className="px-3 py-2 text-muted">{i+1}</td><td className="px-3 py-2 font-medium">{r.name}</td><td className="px-3 py-2 text-muted">{r.count}</td><td className="px-3 py-2">{r.avg.toFixed(2)}</td></tr>)}{!ranked.length && <tr><td colSpan={4} className="px-4 py-6 text-center text-muted">No complete exam data.</td></tr>}</tbody></table></div>
           </section>
         ))}

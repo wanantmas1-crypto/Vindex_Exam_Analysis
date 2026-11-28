@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { canEnterMarks } from "@/lib/permissions";
 
 function scoreLabel(status: string, raw: unknown) {
   if (status === "absent") return "AB";
@@ -20,6 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ examId:
   if (exam.isLocked) return NextResponse.json({ error: "Exam locked" }, { status: 423 });
   const cls = await db.classGroup.findFirst({ where: { id: cId, schoolId: session.schoolId } });
   if (!cls) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!(await canEnterMarks(session, cId, aId))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const paper = await db.examPaper.findFirst({ where: { examId: eId, learningAreaId: aId, grade: cls.grade } });
   if (!paper) return NextResponse.json({ error: "Paper not found" }, { status: 404 });
   const submission = await db.submission.findUnique({ where: { paperId_classGroupId: { paperId: paper.id, classGroupId: cId } } });
