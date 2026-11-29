@@ -1,5 +1,4 @@
 import Link from "next/link";
-export const dynamic = "force-dynamic";
 import { BookOpenCheck, LayoutDashboard, GraduationCap, Users, BookOpen, ClipboardList, BarChart3, Settings, LogOut, UserRound, Shield } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { getEffectiveSchoolId } from "@/lib/school-context";
