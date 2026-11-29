@@ -8,8 +8,11 @@ export const metadata = { title: "Guardians" };
 
 export default async function GuardiansPage() {
   const session = await getSession();
+  if (!session || session.role !== "admin") {
+    return <div className="max-w-2xl"><h1 className="text-2xl font-bold">Not allowed</h1><p className="mt-2 text-muted">Only school admins can access guardians.</p></div>;
+  }
   let guardians: any[] = []; let error = "";
-  try { if (session) guardians = await db.guardian.findMany({ where: { schoolId: session.schoolId }, orderBy: { name: "asc" }, take: 300 }); } catch (e: any) { error = e.message; }
+  try { guardians = await db.guardian.findMany({ where: { schoolId: session.schoolId }, orderBy: { name: "asc" }, take: 300 }); } catch (e: any) { error = e.message; }
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
