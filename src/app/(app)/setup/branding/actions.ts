@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getEffectiveSchoolId } from "@/lib/school-context";
 import { auditLog } from "@/lib/audit";
 
 export type SimpleState = { ok: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
@@ -11,6 +12,8 @@ export async function saveBrandingAction(_prev: SimpleState, formData: FormData)
   const session = await getSession();
   if (!session) return { ok: false, error: "Unauthorized." };
   if (!session.isSuperuser) return { ok: false, error: "Only the global superadmin can change school branding." };
+  const schoolId = await getEffectiveSchoolId(session);
+  if (!schoolId) return { ok: false, error: "Select a school in Superadmin first." };
   const logoUrlInput = String(formData.get("logoUrl") || "").trim();
   const file = formData.get("logoFile") as File | null;
   let logoUrl = logoUrlInput;
@@ -22,7 +25,7 @@ export async function saveBrandingAction(_prev: SimpleState, formData: FormData)
   }
   const parsed = schema.safeParse({ name: String(formData.get("name") || "").trim(), motto: String(formData.get("motto") || "").trim(), address: String(formData.get("address") || "").trim(), knecCode: String(formData.get("knecCode") || "").trim(), logoUrl });
   if (!parsed.success) { const fe = parsed.error.flatten().fieldErrors; return { ok: false, error: "Please fix fields.", fieldErrors: { name: fe.name?.[0] || "" } }; }
-  await db.school.update({ where: { id: session.schoolId }, data: { name: parsed.data.name, motto: parsed.data.motto, address: parsed.data.address, knecCode: parsed.data.knecCode, ...(parsed.data.logoUrl ? { logoUrl: parsed.data.logoUrl } : {}) } });
-  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "school.branding.update", entity: "School", entityId: session.schoolId });
+  await db.school.update({ where: { id: schoolId }, data: { name: parsed.data.name, motto: parsed.data.motto, address: parsed.data.address, knecCode: parsed.data.knecCode, ...(parsed.data.logoUrl ? { logoUrl: parsed.data.logoUrl } : {}) } });
+  await auditLog({ schoolId, userId: session.id, action: "school.branding.update", entity: "School", entityId: schoolId });
   return { ok: true, message: "Branding saved." };
 }
