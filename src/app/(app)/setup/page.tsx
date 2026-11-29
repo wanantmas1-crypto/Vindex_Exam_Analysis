@@ -30,7 +30,7 @@ export default async function SetupPage() {
     { href: "/guardians", label: "Guardians", desc: "Manage parents/guardians and portal access.", count: undefined },
     { href: "/setup/comments", label: "Comment Bank", desc: "Reusable teacher/principal report comments.", count: undefined },
     { href: "/setup/grading", label: "Grading Scales", desc: "View CBE grading bands and scheme.", count: undefined },
-    { href: "/setup/branding", label: "School Branding", desc: "School name, logo, address, and motto.", count: undefined },
+    ...(session?.isSuperuser ? [{ href: "/setup/branding", label: "School Branding", desc: "School name, logo, address, and motto. (Superadmin only)", count: undefined }] : []),
     { href: "/setup/audit", label: "Audit Log", desc: "Track mark changes and post-submission corrections.", count: undefined },
   ];
   return (

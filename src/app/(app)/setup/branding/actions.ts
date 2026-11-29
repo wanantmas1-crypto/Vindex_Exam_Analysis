@@ -9,7 +9,8 @@ const schema = z.object({ name: z.string().min(1, "School name required").max(12
 
 export async function saveBrandingAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
   const session = await getSession();
-  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  if (!session) return { ok: false, error: "Unauthorized." };
+  if (!session.isSuperuser) return { ok: false, error: "Only the global superadmin can change school branding." };
   const logoUrlInput = String(formData.get("logoUrl") || "").trim();
   const file = formData.get("logoFile") as File | null;
   let logoUrl = logoUrlInput;

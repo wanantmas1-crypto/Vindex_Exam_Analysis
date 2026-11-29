@@ -119,6 +119,8 @@ model StaffProfile {
 
   user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   school       School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
 }
 
 model AcademicYear {
@@ -226,6 +228,7 @@ model LearningArea {
   assignments     TeachingAssignment[]
   papers          ExamPaper[]
   @@unique([schoolId, code])
+  @@index([schoolId])
 }
 
 model TeachingAssignment {
@@ -249,6 +252,8 @@ model GradingScheme {
   school        School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   bands         GradeBand[]
   exams         Exam[]
+
+  @@index([schoolId])
 }
 
 model GradeBand {
@@ -285,6 +290,9 @@ model Exam {
   comments        ReportComment[]
   releases        ResultRelease[]
   messages        OutboundMessage[]
+
+  @@index([schoolId])
+  @@index([termId])
 }
 
 model ExamPaper {
@@ -396,6 +404,8 @@ model CommentBank {
   isActive  Boolean @default(true)
   sortOrder Int @default(0)
   school    School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
 }
 
 model OutboundMessage {
@@ -412,11 +422,15 @@ model OutboundMessage {
   error       String @default("")
   createdAt   DateTime @default(now())
   sentAt      DateTime?
+
   school      School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   guardian    Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
   learner     Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
   exam        Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
   @@unique([examId, learnerId, guardianId, channel])
+  @@index([schoolId])
+  @@index([examId])
 }
 
 model AuditLog {

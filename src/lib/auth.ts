@@ -12,6 +12,7 @@ export type SessionUser = {
   name: string;
   role: "admin" | "teacher";
   schoolId: number;
+  isSuperuser: boolean;
 };
 
 export async function hashPassword(password: string) {
@@ -23,7 +24,7 @@ export async function verifyPassword(password: string, hash: string) {
 }
 
 export async function createSession(user: SessionUser) {
-  const token = await new SignJWT(user)
+  const token = await new SignJWT(user as unknown as Record<string, unknown>)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
@@ -70,14 +71,28 @@ export async function authenticate(identifier: string, password: string) {
     },
     include: { profile: true },
   });
-  if (!user || !user.profile || !user.profile.isApproved) return null;
+  if (!user) return null;
   const ok = await verifyPassword(password, user.passwordHash);
   if (!ok) return null;
+  if (user.isSuperuser) {
+    // Global superadmin: may not have a school profile
+    const schoolId = user.profile?.schoolId ?? 0;
+    return {
+      id: user.id,
+      email: user.email,
+      name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+      role: (user.profile?.role as "admin" | "teacher") ?? "admin",
+      schoolId,
+      isSuperuser: true,
+    } satisfies SessionUser;
+  }
+  if (!user.profile || !user.profile.isApproved) return null;
   return {
     id: user.id,
     email: user.email,
     name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
     role: user.profile.role as "admin" | "teacher",
     schoolId: user.profile.schoolId,
+    isSuperuser: false,
   } satisfies SessionUser;
 }
