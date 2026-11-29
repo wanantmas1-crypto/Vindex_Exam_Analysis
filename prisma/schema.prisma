@@ -69,9 +69,11 @@ model School {
   motto               String   @default("")
   allowSmsLogin       Boolean  @default(true)
   allowPasswordLogin  Boolean  @default(true)
+  isFrozen            Boolean  @default(false)
   createdAt           DateTime @default(now())
 
   staffProfiles       StaffProfile[]
+  staffInvites        StaffInvite[]
   academicYears       AcademicYear[]
   classGroups         ClassGroup[]
   learners            Learner[]
@@ -97,6 +99,7 @@ model User {
   updatedAt      DateTime @updatedAt
 
   profile        StaffProfile?
+  staffInvite    StaffInvite?
   classTeacherOf ClassGroup[] @relation("ClassTeacher")
   teaching       TeachingAssignment[]
   headedAreas    LearningArea[] @relation("HeadTeacher")
@@ -121,6 +124,26 @@ model StaffProfile {
   school       School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId])
+}
+
+model StaffInvite {
+  id         Int       @id @default(autoincrement())
+  schoolId   Int
+  email      String
+  firstName  String    @default("")
+  lastName   String    @default("")
+  role       StaffRole @default(teacher)
+  token      String?   @unique
+  expiresAt  DateTime?
+  userId     Int?      @unique
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  school     School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user       User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, email])
+  @@index([email])
 }
 
 model AcademicYear {

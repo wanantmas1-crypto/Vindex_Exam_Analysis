@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarClock, CircleCheck, FilePlus2, GraduationCap, Users, BookOpen, ClipboardList } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getEffectiveSchoolId } from "@/lib/school-context";
 import { ButtonLink } from "@/components/ui/button";
 
 export const metadata = { title: "Dashboard" };
@@ -23,7 +24,8 @@ async function getStats(schoolId: number) {
 
 export default async function DashboardPage() {
   const session = await getSession();
-  const stats = session ? await getStats(session.schoolId) : null;
+  const schoolId = session ? await getEffectiveSchoolId(session) : null;
+  const stats = schoolId ? await getStats(schoolId) : null;
   const cards = [
     { label: "Active learners", value: stats?.learners ?? "—", icon: GraduationCap, href: "/learners" },
     { label: "Staff members", value: stats?.staff ?? "—", icon: Users, href: "/setup" },
@@ -42,9 +44,14 @@ export default async function DashboardPage() {
         <ButtonLink href="/exams/new"><FilePlus2 className="h-4 w-4" />Create exam</ButtonLink>
       </div>
 
-      {!stats && (
+      {!schoolId && session?.isSuperuser && (
+        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          Select a school in <Link className="underline font-medium" href="/superadmin">Superadmin</Link> to view its dashboard.
+        </div>
+      )}
+      {!stats && schoolId && (
         <div className="mt-6 rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-text">
-          <strong>Database not connected.</strong> Set <code>DATABASE_URL</code>, run <code>npx prisma migrate deploy</code>, then seed data.
+          <strong>No data or connection issue.</strong> Check database connection and seed/setup for this school.
         </div>
       )}
 
@@ -76,10 +83,8 @@ export default async function DashboardPage() {
         <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
           <div className="flex items-center gap-2"><CircleCheck className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">Setup checklist</h2></div>
           <ul className="mt-4 space-y-3 text-sm text-muted">
-            <li>Configure <code>DATABASE_URL</code> and run Prisma migrations.</li>
-            <li>Create academic year, terms, classes, and learning areas.</li>
-            <li>Add learners and teaching assignments.</li>
-            <li>Create exams, enter marks, submit, and analyze results.</li>
+            <li>Select a school (Superadmin) then configure years, terms, classes, and learning areas.</li>
+            <li>Set grading scales and school branding (Superadmin only for branding).</li>
           </ul>
         </section>
       </div>

@@ -1,8 +1,8 @@
 import Link from "next/link";
-
-export const instant = false;
-import { BookOpenCheck, LayoutDashboard, GraduationCap, Users, BookOpen, ClipboardList, BarChart3, Settings, LogOut, UserRound } from "lucide-react";
+import { BookOpenCheck, LayoutDashboard, GraduationCap, Users, BookOpen, ClipboardList, BarChart3, Settings, LogOut, UserRound, Shield } from "lucide-react";
 import { getSession } from "@/lib/auth";
+import { getEffectiveSchoolId } from "@/lib/school-context";
+import { db } from "@/lib/db";
 import { logoutAction } from "@/app/login/actions";
 
 const nav = [
@@ -18,6 +18,15 @@ const nav = [
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
+  const effectiveSchoolId = session ? await getEffectiveSchoolId(session) : null;
+  const isSuperadmin = session?.isSuperuser === true;
+  let selectedSchoolName: string | null = null;
+  if (isSuperadmin && effectiveSchoolId) {
+    try {
+      const s = await db.school.findUnique({ where: { id: effectiveSchoolId }, select: { name: true } });
+      selectedSchoolName = s?.name ?? null;
+    } catch {}
+  }
   return (
     <div className="min-h-screen bg-bg text-text">
       <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/90 backdrop-blur">
@@ -27,6 +36,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="hidden sm:inline">Vindex <span className="text-primary">Exam Analyzer</span></span>
           </Link>
           <nav className="hidden items-center gap-1 lg:flex">
+            {isSuperadmin && (
+              <Link href="/superadmin" className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface-alt hover:text-text">
+                <Shield className="h-4 w-4" />Superadmin
+              </Link>
+            )}
             {nav.filter((i) => i.roles.includes((session?.role as any) || "teacher")).map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface-alt hover:text-text">
                 <Icon className="h-4 w-4" />{label}
@@ -34,9 +48,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ))}
           </nav>
           <div className="flex items-center gap-3">
+            {isSuperadmin && selectedSchoolName && (
+              <span className="hidden md:inline text-xs rounded-full bg-primary-soft px-2 py-1 text-primary font-medium">School: {selectedSchoolName}</span>
+            )}
             <div className="hidden text-right sm:block">
               <div className="text-sm font-medium">{session?.name || "User"}</div>
-              <div className="text-xs text-muted capitalize">{session?.role || "staff"}</div>
+              <div className="text-xs text-muted capitalize">{isSuperadmin ? "superadmin" : (session?.role || "staff")}</div>
             </div>
             <Link href="/account/password" className="hidden sm:inline-flex h-10 items-center rounded-xl border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-alt">Password</Link>
             <form action={logoutAction}>
@@ -47,6 +64,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
+      {isSuperadmin && !effectiveSchoolId && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-sm text-amber-900 text-center">
+          Superadmin: select a school in <Link className="underline font-medium" href="/superadmin">Superadmin</Link> to view and manage its data.
+        </div>
+      )}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
     </div>
   );

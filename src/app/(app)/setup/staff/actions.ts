@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import crypto from "crypto";
 import { db } from "@/lib/db";
 import { getSession, hashPassword } from "@/lib/auth";
 import { auditLog } from "@/lib/audit";
@@ -12,6 +13,13 @@ const addStaffSchema = z.object({
   firstName: z.string().trim().optional().default(""),
   lastName: z.string().trim().optional().default(""),
   password: z.string().min(8, "Password must be at least 8 characters"),
+  role: z.enum(["teacher", "admin"]),
+});
+
+const inviteSchema = z.object({
+  email: z.string().email("Valid email required"),
+  firstName: z.string().trim().optional().default(""),
+  lastName: z.string().trim().optional().default(""),
   role: z.enum(["teacher", "admin"]),
 });
 
@@ -37,6 +45,35 @@ export async function addStaffAction(_prev: StaffState, formData: FormData): Pro
   await db.staffProfile.upsert({ where: { userId: user.id }, update: { schoolId: session.schoolId, role: role as any, isApproved: true }, create: { userId: user.id, schoolId: session.schoolId, role: role as any, isApproved: true } });
   await auditLog({ schoolId: session.schoolId, userId: session.id, action: "staff.upsert", entity: "User", entityId: user.id, detail: email });
   return { ok: true, message: "Staff saved." };
+}
+
+export async function addStaffInviteAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const parsed = inviteSchema.safeParse({
+    email: String(formData.get("email") || "").trim().toLowerCase(),
+    firstName: String(formData.get("firstName") || "").trim(),
+    lastName: String(formData.get("lastName") || "").trim(),
+    role: String(formData.get("role") || "teacher"),
+  });
+  if (!parsed.success) {
+    const fe = parsed.error.flatten().fieldErrors;
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: { email: fe.email?.[0] || "", role: fe.role?.[0] || "" } };
+  }
+  const { email, firstName, lastName, role } = parsed.data;
+  const token = crypto.randomBytes(24).toString("hex");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+  try {
+    await db.staffInvite.upsert({
+      where: { schoolId_email: { schoolId: session.schoolId, email } },
+      update: { firstName, lastName, role: role as any, acceptedAt: null, userId: null, token, expiresAt },
+      create: { schoolId: session.schoolId, email, firstName, lastName, role: role as any, token, expiresAt },
+    });
+  } catch (e: any) {
+    return { ok: false, error: e.message || "Could not save invite." };
+  }
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "staff.invite.create", entity: "StaffInvite", entityId: email });
+  return { ok: true, message: "Invite saved. Share the invite link from the list (copy it) for them to sign up." };
 }
 
 const resetSchema = z.object({ email: z.string().email("Valid email required"), password: z.string().min(8, "Password must be at least 8 characters") });

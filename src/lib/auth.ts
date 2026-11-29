@@ -75,7 +75,6 @@ export async function authenticate(identifier: string, password: string) {
   const ok = await verifyPassword(password, user.passwordHash);
   if (!ok) return null;
   if (user.isSuperuser) {
-    // Global superadmin: may not have a school profile
     const schoolId = user.profile?.schoolId ?? 0;
     return {
       id: user.id,
@@ -86,13 +85,47 @@ export async function authenticate(identifier: string, password: string) {
       isSuperuser: true,
     } satisfies SessionUser;
   }
-  if (!user.profile || !user.profile.isApproved) return null;
-  return {
-    id: user.id,
-    email: user.email,
-    name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
-    role: user.profile.role as "admin" | "teacher",
-    schoolId: user.profile.schoolId,
-    isSuperuser: false,
-  } satisfies SessionUser;
+  // If user has approved profile, allow (but check if school is frozen)
+  if (user.profile && user.profile.isApproved) {
+    const school = await db.school.findUnique({ where: { id: user.profile.schoolId }, select: { isFrozen: true } });
+    if (school?.isFrozen) return null; // school frozen, deny login
+    return {
+      id: user.id,
+      email: user.email,
+      name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+      role: user.profile.role as "admin" | "teacher",
+      schoolId: user.profile.schoolId,
+      isSuperuser: false,
+    } satisfies SessionUser;
+  }
+  // Try to match a pending staff invite by email
+  const invite = await db.staffInvite.findFirst({
+    where: { email: user.email.toLowerCase(), acceptedAt: null },
+    orderBy: { createdAt: "asc" },
+  });
+  if (invite) {
+    const school = await db.school.findUnique({ where: { id: invite.schoolId }, select: { isFrozen: true } });
+    if (school?.isFrozen) return null;
+    await db.staffProfile.create({
+      data: {
+        userId: user.id,
+        schoolId: invite.schoolId,
+        role: invite.role,
+        isApproved: true,
+      },
+    });
+    await db.staffInvite.update({ where: { id: invite.id }, data: { acceptedAt: new Date(), userId: user.id } });
+    const profile = await db.staffProfile.findUnique({ where: { userId: user.id } });
+    if (profile && profile.isApproved) {
+      return {
+        id: user.id,
+        email: user.email,
+        name: [user.firstName || invite.firstName, user.lastName || invite.lastName].filter(Boolean).join(" ") || user.email,
+        role: profile.role as "admin" | "teacher",
+        schoolId: profile.schoolId,
+        isSuperuser: false,
+      } satisfies SessionUser;
+    }
+  }
+  return null;
 }

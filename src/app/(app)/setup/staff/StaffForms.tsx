@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { addStaffAction, resetPasswordAction, toggleStaffAction, type StaffState } from "./actions";
+import { addStaffAction, addStaffInviteAction, resetPasswordAction, toggleStaffAction, type StaffState } from "./actions";
 
 const init: StaffState = { ok: false };
 
@@ -53,6 +53,24 @@ export function ToggleStaffButton({ profileId, field, label }: { profileId: numb
       <input type="hidden" name="field" value={field} />
       <button disabled={pending} className="text-primary hover:underline text-xs disabled:opacity-60">{pending ? "..." : label}</button>
       {state.error && <span className="ml-2 text-xs text-danger">{state.error}</span>}
+    </form>
+  );
+}
+
+export function AddStaffInviteForm() {
+  const router = useRouter();
+  const [state, action, pending] = useActionState(addStaffInviteAction, init);
+  useEffect(() => { if (state.ok) router.refresh(); }, [state.ok, router]);
+  return (
+    <form action={action} className="mt-6 grid gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-5">
+      <div className="sm:col-span-5 text-sm font-medium">Pre-provision staff (invite by email)</div>
+      <div className="sm:col-span-5"><Msg state={state} /></div>
+      <input name="firstName" placeholder="First name" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
+      <input name="lastName" placeholder="Last name" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
+      <div><input name="email" type="email" placeholder="Email" required className="h-10 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" />{state.fieldErrors?.email && <p className="mt-1 text-xs text-danger">{state.fieldErrors.email}</p>}</div>
+      <select name="role" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="teacher">Teacher</option><option value="admin">Admin</option></select>
+      <button disabled={pending} className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-60">{pending ? "Saving..." : "Add invite"}</button>
+      <p className="sm:col-span-5 text-xs text-muted">When this person signs in with this email (password or later Google), they’ll be linked to this school automatically.</p>
     </form>
   );
 }
