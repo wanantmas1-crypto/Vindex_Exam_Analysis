@@ -6,7 +6,7 @@ import { getEffectiveSchoolId } from "@/lib/school-context";
 import { auditLog } from "@/lib/audit";
 
 export type SimpleState = { ok: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
-const schema = z.object({ name: z.string().min(1, "School name required").max(120), motto: z.string().max(200).optional().default(""), address: z.string().max(300).optional().default(""), knecCode: z.string().max(50).optional().default(""), logoUrl: z.string().max(500000).optional().default("") });
+const schema = z.object({ name: z.string().min(1, "School name required").max(120), motto: z.string().max(200).optional().default(""), address: z.string().max(300).optional().default(""), knecCode: z.string().max(50).optional().default(""), logoUrl: z.string().max(500000).optional().default(""), allowAreaHeadsToEnterMarks: z.string().optional() });
 
 export async function saveBrandingAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
   const session = await getSession();
@@ -23,9 +23,10 @@ export async function saveBrandingAction(_prev: SimpleState, formData: FormData)
     const mime = file.type || "image/png";
     logoUrl = `data:${mime};base64,${buf.toString("base64")}`;
   }
-  const parsed = schema.safeParse({ name: String(formData.get("name") || "").trim(), motto: String(formData.get("motto") || "").trim(), address: String(formData.get("address") || "").trim(), knecCode: String(formData.get("knecCode") || "").trim(), logoUrl });
+  const parsed = schema.safeParse({ name: String(formData.get("name") || "").trim(), motto: String(formData.get("motto") || "").trim(), address: String(formData.get("address") || "").trim(), knecCode: String(formData.get("knecCode") || "").trim(), logoUrl, allowAreaHeadsToEnterMarks: String(formData.get("allowAreaHeadsToEnterMarks") || "") });
   if (!parsed.success) { const fe = parsed.error.flatten().fieldErrors; return { ok: false, error: "Please fix fields.", fieldErrors: { name: fe.name?.[0] || "" } }; }
-  await db.school.update({ where: { id: schoolId }, data: { name: parsed.data.name, motto: parsed.data.motto, address: parsed.data.address, knecCode: parsed.data.knecCode, ...(parsed.data.logoUrl ? { logoUrl: parsed.data.logoUrl } : {}) } });
+  const allowAreaHeadsToEnterMarks = formData.get("allowAreaHeadsToEnterMarks") === "on";
+  await db.school.update({ where: { id: schoolId }, data: { name: parsed.data.name, motto: parsed.data.motto, address: parsed.data.address, knecCode: parsed.data.knecCode, allowAreaHeadsToEnterMarks, ...(parsed.data.logoUrl ? { logoUrl: parsed.data.logoUrl } : {}) } });
   await auditLog({ schoolId, userId: session.id, action: "school.branding.update", entity: "School", entityId: schoolId });
   return { ok: true, message: "Branding saved." };
 }

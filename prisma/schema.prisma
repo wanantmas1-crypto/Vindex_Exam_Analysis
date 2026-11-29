@@ -70,6 +70,7 @@ model School {
   allowSmsLogin       Boolean  @default(true)
   allowPasswordLogin  Boolean  @default(true)
   isFrozen            Boolean  @default(false)
+  allowAreaHeadsToEnterMarks Boolean @default(false)
   createdAt           DateTime @default(now())
 
   staffProfiles       StaffProfile[]

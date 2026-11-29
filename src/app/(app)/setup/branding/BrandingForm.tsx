@@ -18,6 +18,10 @@ export function BrandingForm({ school }: { school: any }) {
       <div><label className="mb-1.5 block text-sm font-medium">Logo URL</label><input name="logoUrl" defaultValue={school?.logoUrl?.startsWith("data:") ? "" : school?.logoUrl || ""} placeholder="https://..." className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>
       <div><label className="mb-1.5 block text-sm font-medium">Or upload logo</label><input name="logoFile" type="file" accept="image/*" className="block w-full text-sm" />{state.fieldErrors?.logoFile && <p className="text-xs text-danger mt-1">{state.fieldErrors.logoFile}</p>}</div>
       {school?.logoUrl && <div className="rounded-xl border border-border bg-bg/40 p-3"><p className="text-xs text-muted mb-2">Current logo</p><img src={school.logoUrl} alt="Logo" className="h-16 w-16 object-contain" /></div>}
+      <div className="flex items-center gap-2">
+        <input id="allowAreaHeadsToEnterMarks" name="allowAreaHeadsToEnterMarks" type="checkbox" defaultChecked={!!school?.allowAreaHeadsToEnterMarks} className="h-4 w-4" />
+        <label htmlFor="allowAreaHeadsToEnterMarks" className="text-sm font-medium">Allow learning area heads to enter marks in their area</label>
+      </div>
       <button disabled={pending} className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60">{pending ? "Saving..." : "Save branding"}</button>
     </form>
   );
