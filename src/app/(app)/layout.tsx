@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const effectiveSchoolId = session ? await getEffectiveSchoolId(session) : null;
   const isSuperadmin = session?.isSuperuser === true;
   let selectedSchoolName: string | null = null;
-  if (isSuperadmin && effectiveSchoolId) {
+  if (effectiveSchoolId) {
     try {
       const s = await db.school.findUnique({ where: { id: effectiveSchoolId }, select: { name: true } });
       selectedSchoolName = s?.name ?? null;
@@ -48,8 +48,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            {isSuperadmin && selectedSchoolName && (
-              <span className="hidden md:inline text-xs rounded-full bg-primary-soft px-2 py-1 text-primary font-medium">School: {selectedSchoolName}</span>
+            {selectedSchoolName && (
+              <span className="hidden md:inline text-xs rounded-full bg-primary-soft px-2 py-1 text-primary font-medium">{selectedSchoolName}</span>
             )}
             <div className="hidden text-right sm:block">
               <div className="text-sm font-medium">{session?.name || "User"}</div>
