@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { getSession, hashPassword } from "@/lib/auth";
 import { getEffectiveSchoolId } from "@/lib/school-context";
 import { auditLog } from "@/lib/audit";
+import { sendEmail } from "@/lib/email";
 
 export type StaffState = { ok: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
 
@@ -78,7 +79,19 @@ export async function addStaffInviteAction(_prev: StaffState, formData: FormData
     return { ok: false, error: e.message || "Could not save invite." };
   }
   await auditLog({ schoolId, userId: session.id, action: "staff.invite.create", entity: "StaffInvite", entityId: email });
-  return { ok: true, message: "Invite saved. Share the invite link from the list (copy it) for them to sign up." };
+  const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const inviteUrl = `${appUrl.replace(/\/$/, "")}/invite/accept?token=${token}`;
+  const school = await db.school.findUnique({ where: { id: schoolId }, select: { name: true } });
+  const mail = await sendEmail({
+    to: email,
+    subject: `You're invited to join ${school?.name || "Vindex Exam Analyzer"}`,
+    html: `<p>Hi ${firstName || "there"},</p><p>You have been invited to join <b>${school?.name || "the school"}</b> on Vindex Exam Analyzer.</p><p><a href="${inviteUrl}">Click here to accept your invite</a></p><p>This link expires in 7 days.</p>`,
+    text: `You have been invited to join ${school?.name || "the school"}. Accept: ${inviteUrl} (expires in 7 days)`,
+  });
+  if (!mail.ok) {
+    return { ok: true, message: `Invite saved, but email not sent: ${mail.error}. Copy the link from the list.` };
+  }
+  return { ok: true, message: "Invite saved and email sent." };
 }
 
 const resetSchema = z.object({ email: z.string().email("Valid email required"), password: z.string().min(8, "Password must be at least 8 characters") });
