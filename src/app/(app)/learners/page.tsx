@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getEffectiveSchoolId } from "@/lib/school-context";
 import { ButtonLink } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 
@@ -8,9 +9,18 @@ export const metadata = { title: "Learners" };
 
 export default async function LearnersPage() {
   const session = await getSession();
+  const schoolId = session ? await getEffectiveSchoolId(session) : null;
   let learners: any[] = []; let error = "";
+  if (session?.isSuperuser && !schoolId) {
+    return (
+      <div className="max-w-2xl">
+        <h1 className="text-2xl font-bold">Select a school</h1>
+        <p className="mt-2 text-muted">Choose a school in <Link className="underline" href="/superadmin">Superadmin</Link> to view learners.</p>
+      </div>
+    );
+  }
   try {
-    if (session) learners = await db.learner.findMany({ where: { schoolId: session.schoolId }, orderBy: [{ surname: "asc" }, { firstName: "asc" }], take: 200 });
+    if (session && schoolId) learners = await db.learner.findMany({ where: { schoolId }, orderBy: [{ surname: "asc" }, { firstName: "asc" }], take: 200 });
   } catch (e: any) { error = e.message; }
   return (
     <div>
