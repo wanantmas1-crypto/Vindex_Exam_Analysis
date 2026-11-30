@@ -6,6 +6,7 @@ import { getEffectiveSchoolId } from "@/lib/school-context";
 import { db } from "@/lib/db";
 import { logoutAction } from "@/app/login/actions";
 import { NavControls } from "@/components/nav-controls";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "teacher"] },
@@ -91,7 +92,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           Superadmin: select a school in <Link className="underline font-medium" href="/superadmin">Superadmin</Link> to view and manage its data.
         </div>
       )}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <Breadcrumbs />
+        {children}
+      </main>
     </div>
   );
 }

@@ -71,6 +71,8 @@ model School {
   allowPasswordLogin  Boolean  @default(true)
   isFrozen            Boolean  @default(false)
   allowAreaHeadsToEnterMarks Boolean @default(false)
+  teacherCongratsMessage String @default("")
+  teacherImproveMessage  String @default("")
   createdAt           DateTime @default(now())
 
   staffProfiles       StaffProfile[]

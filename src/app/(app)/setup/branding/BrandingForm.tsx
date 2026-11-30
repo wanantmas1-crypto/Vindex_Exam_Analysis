@@ -22,6 +22,19 @@ export function BrandingForm({ school }: { school: any }) {
         <input id="allowAreaHeadsToEnterMarks" name="allowAreaHeadsToEnterMarks" type="checkbox" defaultChecked={!!school?.allowAreaHeadsToEnterMarks} className="h-4 w-4" />
         <label htmlFor="allowAreaHeadsToEnterMarks" className="text-sm font-medium">Allow learning area heads to enter marks in their area</label>
       </div>
+      <div className="border-t border-border pt-4 mt-4">
+        <p className="text-sm font-semibold mb-2">Teacher submission messages (shown on teacher dashboard)</p>
+        <div className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Message when teachers submit early (congratulations)</label>
+            <textarea name="teacherCongratsMessage" defaultValue={school?.teacherCongratsMessage || ""} rows={2} className="w-full rounded-xl border border-border bg-bg/40 px-3 py-2 text-sm" placeholder="Great work! You submitted marks early." />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Message when teachers are late/delayed (improvement reminder)</label>
+            <textarea name="teacherImproveMessage" defaultValue={school?.teacherImproveMessage || ""} rows={2} className="w-full rounded-xl border border-border bg-bg/40 px-3 py-2 text-sm" placeholder="Please submit pending marks to meet deadlines." />
+          </div>
+        </div>
+      </div>
       <button disabled={pending} className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60">{pending ? "Saving..." : "Save branding"}</button>
     </form>
   );
