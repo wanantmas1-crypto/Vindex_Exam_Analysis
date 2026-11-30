@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </nav>
           <div className="flex items-center gap-3">
             {selectedSchoolName && (
-              <span className="max-w-[160px] truncate text-xs rounded-full bg-primary-soft px-2 py-1 text-primary font-medium sm:max-w-[220px]" title={selectedSchoolName}>{selectedSchoolName}</span>
+              <span className="max-w-[120px] truncate text-[10px] rounded-full bg-primary-soft px-2 py-1 text-primary font-medium sm:max-w-[220px] sm:text-xs" title={selectedSchoolName}>{selectedSchoolName}</span>
             )}
             <div className="hidden text-right sm:block">
               <div className="text-sm font-medium">{session?.name || "User"}</div>
@@ -67,6 +67,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span>
               </button>
             </form>
+          </div>
+        </div>
+        {/* Mobile nav */}
+        <div className="border-t border-border/60 bg-surface/95 lg:hidden">
+          <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2">
+            {isSuperadmin ? (
+              <Link href="/superadmin" className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-muted hover:bg-surface-alt hover:text-text">
+                <Shield className="h-4 w-4" />Platform
+              </Link>
+            ) : (
+              nav.filter((i) => i.roles.includes((session?.role as any) || "teacher")).map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-muted hover:bg-surface-alt hover:text-text">
+                  <Icon className="h-4 w-4" />{label}
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </header>
