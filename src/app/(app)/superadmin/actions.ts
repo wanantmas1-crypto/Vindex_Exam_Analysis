@@ -13,7 +13,7 @@ export async function selectSchoolAction(formData: FormData) {
   const exists = await db.school.findUnique({ where: { id: schoolId }, select: { id: true } });
   if (!exists) return;
   await setSelectedSchoolIdForSuperadmin(schoolId);
-  redirect("/superadmin");
+  redirect("/dashboard");
 }
 
 export async function clearSchoolSelectionAction() {

@@ -50,7 +50,7 @@ export default async function SuperadminPage() {
       <div className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-sm">
         <p className="text-sm font-medium">Active school context</p>
         <p className="mt-1 text-sm text-muted">
-          {selectedSchool ? `Working as: ${selectedSchool.name} (ID ${selectedSchool.id})${selectedSchool.isFrozen ? " — FROZEN" : ""}` : "No school selected. Select a school to manage its data in the app."}
+          {selectedSchool ? `Managing: ${selectedSchool.name} (ID ${selectedSchool.id})${selectedSchool.isFrozen ? " — FROZEN" : ""}` : "No school selected. Choose a school, then click Manage school to open its dashboard."}
         </p>
         <form action={selectSchoolAction} className="mt-3 flex flex-wrap items-end gap-2">
           <div>
