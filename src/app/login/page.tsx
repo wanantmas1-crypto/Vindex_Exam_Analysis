@@ -24,6 +24,9 @@ export default async function LoginPage({
           <h1 className="mt-2 text-3xl font-bold tracking-tight">Sign in</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Use your registered email or username to access your school workspace.</p>
           <LoginForm next={next || "/dashboard"} />
+          <p className="mt-4 text-center text-sm">
+            <Link href="/forgot-password" className="text-primary hover:underline">Forgot password?</Link>
+          </p>
           <div className="mt-6 rounded-xl bg-primary-soft/50 p-4 text-sm text-muted">
             <span className="font-medium text-text">Secure access:</span> your session is protected and role-based.
           </div>

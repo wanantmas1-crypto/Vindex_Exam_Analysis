@@ -101,6 +101,7 @@ model User {
 
   profile        StaffProfile?
   staffInvite    StaffInvite?
+  passwordResetTokens PasswordResetToken[]
   classTeacherOf ClassGroup[] @relation("ClassTeacher")
   teaching       TeachingAssignment[]
   headedAreas    LearningArea[] @relation("HeadTeacher")
@@ -467,4 +468,25 @@ model AuditLog {
   detail    String @default("")
   createdAt DateTime @default(now())
   @@index([schoolId, createdAt])
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model LoginOtp {
+  id        Int      @id @default(autoincrement())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  @@index([email])
 }
