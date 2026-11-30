@@ -14,10 +14,18 @@ export function assertAdmin(session: SessionUser | null) {
 
 export async function canEnterMarks(session: SessionUser, classGroupId: number, learningAreaId: number) {
   if (session.role === "admin") return true;
+  // Teacher assigned to this class+area
   const assignment = await db.teachingAssignment.findFirst({
     where: { schoolId: session.schoolId, teacherId: session.id, classGroupId, learningAreaId },
     select: { id: true },
   });
-  return !!assignment;
+  if (assignment) return true;
+  // Area head can enter if toggle is enabled
+  const [school, area] = await Promise.all([
+    db.school.findUnique({ where: { id: session.schoolId }, select: { allowAreaHeadsToEnterMarks: true } }),
+    db.learningArea.findUnique({ where: { id: learningAreaId }, select: { headTeacherId: true } }),
+  ]);
+  if (school?.allowAreaHeadsToEnterMarks && area?.headTeacherId === session.id) return true;
+  return false;
 }
 
