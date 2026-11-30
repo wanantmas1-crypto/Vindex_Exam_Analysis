@@ -28,7 +28,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   if (!user) return { error: "Invalid credentials, or account not approved." };
 
   await createSession(user);
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  let dest = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  if (user.isSuperuser && (dest === "/dashboard" || dest === "")) dest = "/superadmin";
+  redirect(dest);
 }
 
 export async function logoutAction() {

@@ -20,16 +20,33 @@ export default async function SuperadminPage() {
     orderBy: { id: "asc" },
     include: { _count: { select: { learners: true, staffProfiles: true } } },
   });
+  const totalLearners = schools.reduce((a, s) => a + s._count.learners, 0);
+  const totalStaff = schools.reduce((a, s) => a + s._count.staffProfiles, 0);
   const selectedId = await getSelectedSchoolIdForSuperadmin();
   const selectedSchool = selectedId ? schools.find((s) => s.id === selectedId) : null;
   const auditLogs = await db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 20 });
   return (
     <div>
       <p className="text-sm font-semibold uppercase tracking-wider text-primary">Platform</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight">Superadmin</h1>
-      <p className="mt-2 text-muted">Manage all schools, view analytics, and audit activity.</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight">Superadmin Console</h1>
+      <p className="mt-2 text-muted">Manage all schools, monitor usage, and review activity.</p>
 
-      <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Schools</p>
+          <p className="mt-2 text-3xl font-bold">{schools.length}</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Total learners</p>
+          <p className="mt-2 text-3xl font-bold">{totalLearners}</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Total staff</p>
+          <p className="mt-2 text-3xl font-bold">{totalStaff}</p>
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-sm">
         <p className="text-sm font-medium">Active school context</p>
         <p className="mt-1 text-sm text-muted">
           {selectedSchool ? `Working as: ${selectedSchool.name} (ID ${selectedSchool.id})${selectedSchool.isFrozen ? " — FROZEN" : ""}` : "No school selected. Select a school to manage its data in the app."}

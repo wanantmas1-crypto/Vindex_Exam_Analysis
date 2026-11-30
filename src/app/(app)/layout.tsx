@@ -34,23 +34,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+            <Link href={isSuperadmin ? "/superadmin" : "/dashboard"} className="flex items-center gap-2 font-semibold">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-fg"><BookOpenCheck className="h-5 w-5" /></span>
-              <span className="hidden sm:inline">Vindex <span className="text-primary">Exam Analyzer</span></span>
+              <span className="hidden sm:inline">Vindex <span className="text-primary">{isSuperadmin ? "Platform" : "Exam Analyzer"}</span></span>
             </Link>
             <NavControls />
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
-            {isSuperadmin && (
+            {isSuperadmin ? (
               <Link href="/superadmin" className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface-alt hover:text-text">
-                <Shield className="h-4 w-4" />Superadmin
+                <Shield className="h-4 w-4" />Platform
               </Link>
+            ) : (
+              nav.filter((i) => i.roles.includes((session?.role as any) || "teacher")).map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface-alt hover:text-text">
+                  <Icon className="h-4 w-4" />{label}
+                </Link>
+              ))
             )}
-            {nav.filter((i) => i.roles.includes((session?.role as any) || "teacher")).map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface-alt hover:text-text">
-                <Icon className="h-4 w-4" />{label}
-              </Link>
-            ))}
           </nav>
           <div className="flex items-center gap-3">
             {selectedSchoolName && (
