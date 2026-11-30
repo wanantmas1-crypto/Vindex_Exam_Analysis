@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import Link from "next/link";
 
+export const instant = false;
+
 export default async function InviteAcceptPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const params = await searchParams;
   const token = params.token?.trim();
