@@ -28,9 +28,11 @@ export default async function ExamsPage() {
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">Exams</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">Exams</h1>
-          <p className="mt-2 text-muted">Create exams, enter marks, review submissions, and analyze results.</p>
+          <p className="mt-2 text-muted">{session?.role === "admin" ? "Create exams, enter marks, review submissions, and analyze results." : "View exams assigned to you and enter marks for your learning areas."}</p>
         </div>
-        <ButtonLink href="/exams/new"><Plus className="h-4 w-4" />New exam</ButtonLink>
+        {session?.role === "admin" && (
+          <ButtonLink href="/exams/new"><Plus className="h-4 w-4" />New exam</ButtonLink>
+        )}
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
       <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
