@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { NewAreaForm } from "./form";
 
 export const metadata = { title: "Add Learning Area" };
+export const instant = false;
 
 export default async function NewAreaPage() {
   const session = await getSession();
