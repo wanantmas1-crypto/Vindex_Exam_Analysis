@@ -1,29 +1,40 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getEffectiveSchoolId } from "@/lib/school-context";
 import { AddStaffForm, AddStaffInviteForm, ResetStaffPasswordForm, ToggleStaffButton } from "./StaffForms";
 import { CopyInviteLink } from "./CopyInviteLink";
+import Link from "next/link";
 
 export const metadata = { title: "Staff" };
 
 export default async function StaffPage() {
   const session = await getSession();
+  const schoolId = session ? await getEffectiveSchoolId(session) : null;
   let staff: any[] = [];
   let invites: any[] = [];
   let error = "";
   try {
-    if (session) {
+    if (session && schoolId) {
       staff = await db.staffProfile.findMany({
-        where: { schoolId: session.schoolId },
+        where: { schoolId },
         include: { user: true },
         orderBy: { user: { firstName: "asc" } },
       });
       invites = await db.staffInvite.findMany({
-        where: { schoolId: session.schoolId, acceptedAt: null },
+        where: { schoolId, acceptedAt: null },
         orderBy: { createdAt: "desc" },
       });
     }
   } catch (e: any) {
     error = e?.message || "Failed to load staff.";
+  }
+  if (session?.isSuperuser && !schoolId) {
+    return (
+      <div className="max-w-2xl">
+        <h1 className="text-2xl font-bold">Select a school</h1>
+        <p className="mt-2 text-muted">Choose a school in <Link className="underline" href="/superadmin">Superadmin</Link> to manage staff.</p>
+      </div>
+    );
   }
   return (
     <div className="max-w-6xl">
