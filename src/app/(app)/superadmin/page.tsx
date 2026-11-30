@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getSelectedSchoolIdForSuperadmin } from "@/lib/school-context";
 import { selectSchoolAction, clearSchoolSelectionAction, toggleFreezeSchoolAction, deleteSchoolAction } from "./actions";
+import { AuditLogsPanel } from "./AuditLogsPanel";
 
 export const metadata = { title: "Superadmin" };
 
@@ -120,32 +121,7 @@ export default async function SuperadminPage() {
         </table>
       </div>
 
-      <h2 className="mt-10 text-xl font-semibold">Recent audit logs</h2>
-      <div className="mt-3 overflow-x-auto rounded-2xl border border-border bg-surface">
-        <table className="w-full text-sm">
-          <thead className="bg-bg/60 text-left">
-            <tr>
-              <th className="px-4 py-3 font-medium">Time</th>
-              <th className="px-4 py-3 font-medium">Action</th>
-              <th className="px-4 py-3 font-medium">Entity</th>
-              <th className="px-4 py-3 font-medium">School ID</th>
-            </tr>
-          </thead>
-          <tbody>
-            {auditLogs.map((log) => (
-              <tr key={log.id} className="border-t border-border">
-                <td className="px-4 py-3 text-muted">{new Date(log.createdAt).toLocaleString()}</td>
-                <td className="px-4 py-3">{log.action}</td>
-                <td className="px-4 py-3 text-muted">{log.entity} {log.entityId}</td>
-                <td className="px-4 py-3 text-muted">{log.schoolId ?? "—"}</td>
-              </tr>
-            ))}
-            {!auditLogs.length && (
-              <tr><td colSpan={4} className="px-4 py-6 text-muted">No audit logs yet.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <AuditLogsPanel logs={auditLogs} schoolFilterId={selectedId ?? null} />
     </div>
   );
 }
