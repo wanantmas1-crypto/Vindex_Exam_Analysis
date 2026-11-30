@@ -62,7 +62,7 @@ export default async function SuperadminPage() {
               ))}
             </select>
           </div>
-          <button className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white">Use this school</button>
+          <button className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white">Manage school</button>
         </form>
         {selectedSchool && (
           <form action={clearSchoolSelectionAction} className="mt-2">
