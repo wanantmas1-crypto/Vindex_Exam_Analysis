@@ -24,14 +24,17 @@ async function getStats(schoolId: number) {
 
 export default async function DashboardPage() {
   const session = await getSession();
+  const isAdmin = session?.role === "admin";
   const schoolId = session ? await getEffectiveSchoolId(session) : null;
   const stats = schoolId ? await getStats(schoolId) : null;
-  const cards = [
-    { label: "Active learners", value: stats?.learners ?? "—", icon: GraduationCap, href: "/learners" },
-    { label: "Staff members", value: stats?.staff ?? "—", icon: Users, href: "/setup" },
-    { label: "Exams", value: stats?.exams ?? "—", icon: CalendarClock, href: "/exams" },
-    { label: "Classes / Areas", value: stats ? `${stats.classes} / ${stats.areas}` : "—", icon: BookOpen, href: "/classes" },
-  ];
+  const cards = isAdmin
+    ? [
+        { label: "Active learners", value: stats?.learners ?? "—", icon: GraduationCap, href: "/learners" },
+        { label: "Staff members", value: stats?.staff ?? "—", icon: Users, href: "/setup" },
+        { label: "Exams", value: stats?.exams ?? "—", icon: CalendarClock, href: "/exams" },
+        { label: "Classes / Areas", value: stats ? `${stats.classes} / ${stats.areas}` : "—", icon: BookOpen, href: "/classes" },
+      ]
+    : [{ label: "Exams", value: stats?.exams ?? "—", icon: CalendarClock, href: "/exams" }];
 
   return (
     <div>
@@ -39,9 +42,14 @@ export default async function DashboardPage() {
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">Dashboard</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">Welcome{session?.name ? `, ${session.name}` : ""}</h1>
-          <p className="mt-2 text-muted">Overview of your school workspace, exams, and setup status.</p>
+          <p className="mt-2 text-muted">{isAdmin ? "Overview of your school workspace, exams, and setup status." : "View your exams and enter marks for your assigned learning areas."}</p>
         </div>
-        <ButtonLink href="/exams/new"><FilePlus2 className="h-4 w-4" />Create exam</ButtonLink>
+        {isAdmin && (
+          <ButtonLink href="/exams/new">
+            <FilePlus2 className="h-4 w-4" />
+            Create exam
+          </ButtonLink>
+        )}
       </div>
 
       {!schoolId && session?.isSuperuser && (
@@ -64,28 +72,26 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6">
         <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
           <div className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">Quick actions</h2></div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {[
-              ["/exams/new", "Create exam"],
-              ["/learners", "Manage learners"],
-              ["/classes", "Manage classes"],
-              ["/areas", "Learning areas"],
-              ["/analysis", "View analysis"],
-              ["/setup", "School setup"],
-            ].map(([href, label]) => (
-              <Link key={href} href={href} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">{label}</Link>
-            ))}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {isAdmin ? (
+              <>
+                <Link href="/exams/new" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Create exam</Link>
+                <Link href="/learners" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Manage learners</Link>
+                <Link href="/classes" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Manage classes</Link>
+                <Link href="/areas" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Learning areas</Link>
+                <Link href="/analysis" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">View analysis</Link>
+                <Link href="/setup" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">School setup</Link>
+              </>
+            ) : (
+              <>
+                <Link href="/exams" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">My exams</Link>
+                <Link href="/analysis" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">View analysis</Link>
+              </>
+            )}
           </div>
-        </section>
-        <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-          <div className="flex items-center gap-2"><CircleCheck className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">Setup checklist</h2></div>
-          <ul className="mt-4 space-y-3 text-sm text-muted">
-            <li>Select a school (Superadmin) then configure years, terms, classes, and learning areas.</li>
-            <li>Set grading scales and school branding (Superadmin only for branding).</li>
-          </ul>
         </section>
       </div>
     </div>
