@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ButtonLink } from "@/components/ui/button";
@@ -8,6 +9,7 @@ export const instant = false;
 
 export default async function AreasPage() {
   const session = await getSession();
+  if (session && session.role !== "admin" && !session.isSuperuser) redirect("/dashboard");
   let areas: any[] = []; let error = "";
   try {
     if (session) areas = await db.learningArea.findMany({ where: { schoolId: session.schoolId }, include: { pathway: true, headTeacher: true }, orderBy: [{ name: "asc" }], take: 300 });

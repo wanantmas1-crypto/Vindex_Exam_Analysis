@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 
@@ -6,6 +7,7 @@ export const metadata = { title: "Analysis" };
 
 export default async function AnalysisPage() {
   const session = await getSession();
+  if (session && session.role !== "admin" && !session.isSuperuser) redirect("/dashboard");
   let exams: any[] = []; let error = "";
   try {
     if (session) exams = await db.exam.findMany({ where: { schoolId: session.schoolId }, include: { term: { include: { academicYear: true } } }, orderBy: { createdAt: "desc" }, take: 50 });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getEffectiveSchoolId } from "@/lib/school-context";
@@ -10,6 +11,7 @@ export const instant = false;
 
 export default async function LearnersPage() {
   const session = await getSession();
+  if (session && session.role !== "admin" && !session.isSuperuser) redirect("/dashboard");
   const schoolId = session ? await getEffectiveSchoolId(session) : null;
   let learners: any[] = []; let error = "";
   if (session?.isSuperuser && !schoolId) {
