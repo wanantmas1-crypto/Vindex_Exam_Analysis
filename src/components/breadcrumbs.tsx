@@ -26,7 +26,6 @@ const labels: Record<string, string> = {
   report: "Report",
   send: "Send",
   sheet: "Sheet",
-  comments: "Comments",
 };
 
 export function Breadcrumbs() {
