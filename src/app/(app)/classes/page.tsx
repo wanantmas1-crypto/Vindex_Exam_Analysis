@@ -1,16 +1,27 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getEffectiveSchoolId } from "@/lib/school-context";
 import { ButtonLink } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 
 export const metadata = { title: "Classes" };
+export const instant = false;
 
 export default async function ClassesPage() {
   const session = await getSession();
+  const schoolId = session ? await getEffectiveSchoolId(session) : null;
   let classes: any[] = []; let error = "";
+  if (session?.isSuperuser && !schoolId) {
+    return (
+      <div className="max-w-2xl">
+        <h1 className="text-2xl font-bold">Select a school</h1>
+        <p className="mt-2 text-muted">Choose a school in <Link className="underline" href="/superadmin">Superadmin</Link> to view classes.</p>
+      </div>
+    );
+  }
   try {
-    if (session) classes = await db.classGroup.findMany({ where: { schoolId: session.schoolId }, include: { academicYear: true, classTeacher: true, _count: { select: { enrolments: true } } }, orderBy: [{ grade: "asc" }, { stream: "asc" }], take: 200 });
+    if (session && schoolId) classes = await db.classGroup.findMany({ where: { schoolId }, include: { academicYear: true, classTeacher: true, _count: { select: { enrolments: true } } }, orderBy: [{ grade: "asc" }, { stream: "asc" }], take: 200 });
   } catch (e: any) { error = e.message; }
   return (
     <div>

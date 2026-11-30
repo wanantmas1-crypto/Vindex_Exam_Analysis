@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "Setup" };
+export const instant = false;
 
 export default async function SetupPage() {
   const session = await getSession();

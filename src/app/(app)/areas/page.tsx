@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 
 export const metadata = { title: "Learning Areas" };
+export const instant = false;
 
 export default async function AreasPage() {
   const session = await getSession();

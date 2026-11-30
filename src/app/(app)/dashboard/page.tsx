@@ -6,6 +6,7 @@ import { getEffectiveSchoolId } from "@/lib/school-context";
 import { ButtonLink } from "@/components/ui/button";
 
 export const metadata = { title: "Dashboard" };
+export const instant = false;
 
 async function getStats(schoolId: number) {
   try {
