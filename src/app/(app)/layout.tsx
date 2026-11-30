@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </nav>
           <div className="flex items-center gap-3">
             {selectedSchoolName && (
-              <span className="hidden md:inline text-xs rounded-full bg-primary-soft px-2 py-1 text-primary font-medium">{selectedSchoolName}</span>
+              <span className="max-w-[160px] truncate text-xs rounded-full bg-primary-soft px-2 py-1 text-primary font-medium sm:max-w-[220px]" title={selectedSchoolName}>{selectedSchoolName}</span>
             )}
             <div className="hidden text-right sm:block">
               <div className="text-sm font-medium">{session?.name || "User"}</div>
