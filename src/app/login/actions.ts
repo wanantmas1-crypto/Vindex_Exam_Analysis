@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { authenticate, createSession, clearSession } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { auditLog } from "@/lib/audit";
 
 export type LoginState = { error?: string; fieldErrors?: { email?: string; password?: string } };
 
@@ -28,7 +29,10 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   if (!rl.ok) return { error: `Too many attempts. Try again in ${rl.retryAfterSec}s.` };
 
   const user = await authenticate(identifier, password);
-  if (!user) return { error: "Invalid credentials, or account not approved." };
+  if (!user) {
+    try { await auditLog({ action: "auth.login_failed", entity: "User", entityId: identifier.trim().toLowerCase(), detail: "invalid credentials or not approved" }); } catch {}
+    return { error: "Invalid credentials, or account not approved." };
+  }
 
   await createSession(user);
   let dest = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";

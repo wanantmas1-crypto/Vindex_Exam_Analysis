@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { createSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { rateLimit } from "@/lib/rate-limit";
+import { auditLog } from "@/lib/audit";
 
 export type SendOtpState = { ok?: boolean; message?: string; error?: string; email?: string };
 export type VerifyOtpState = { error?: string };
@@ -43,7 +44,10 @@ export async function verifyLoginOtpAction(_prev: VerifyOtpState, formData: Form
     where: { email, codeHash, usedAt: null, expiresAt: { gt: new Date() } },
     orderBy: { createdAt: "desc" },
   });
-  if (!record) return { error: "Invalid or expired code." };
+  if (!record) {
+    try { await auditLog({ action: "auth.otp_verify_failed", entity: "User", entityId: email, detail: "invalid or expired code" }); } catch {}
+    return { error: "Invalid or expired code." };
+  }
   await db.loginOtp.update({ where: { id: record.id }, data: { usedAt: new Date() } });
   const user = await db.user.findFirst({ where: { email, isActive: true }, include: { profile: true } });
   if (!user) return { error: "Account not found." };
