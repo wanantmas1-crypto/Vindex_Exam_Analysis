@@ -14,7 +14,7 @@ const addStaffSchema = z.object({
   email: z.string().email("Valid email required"),
   firstName: z.string().trim().optional().default(""),
   lastName: z.string().trim().optional().default(""),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: z.string().min(8, "Password must be at least 8 characters").regex(/[A-Za-z]/, "Password must include a letter").regex(/\d/, "Password must include a number"),
   role: z.enum(["teacher", "admin"]),
 });
 
@@ -94,7 +94,7 @@ export async function addStaffInviteAction(_prev: StaffState, formData: FormData
   return { ok: true, message: "Invite saved and email sent." };
 }
 
-const resetSchema = z.object({ email: z.string().email("Valid email required"), password: z.string().min(8, "Password must be at least 8 characters") });
+const resetSchema = z.object({ email: z.string().email("Valid email required"), password: z.string().min(8, "Password must be at least 8 characters").regex(/[A-Za-z]/, "Password must include a letter").regex(/\d/, "Password must include a number") });
 export async function resetPasswordAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
   const session = await getSession();
   if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };

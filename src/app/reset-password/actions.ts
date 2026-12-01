@@ -11,6 +11,7 @@ export async function resetPasswordAction(_prev: ResetState, formData: FormData)
   const confirm = String(formData.get("confirm") || "");
   if (!token) return { error: "Invalid reset link." };
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return { error: "Password must include at least one letter and one number." };
   if (password !== confirm) return { error: "Passwords do not match." };
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   const record = await db.passwordResetToken.findFirst({
