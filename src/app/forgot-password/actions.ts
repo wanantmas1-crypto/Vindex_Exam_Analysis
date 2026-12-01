@@ -2,12 +2,15 @@
 import crypto from "crypto";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import { rateLimit } from "@/lib/rate-limit";
 
 export type ForgotState = { ok?: boolean; message?: string; error?: string };
 
 export async function forgotPasswordAction(_prev: ForgotState, formData: FormData): Promise<ForgotState> {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   if (!email) return { error: "Email is required." };
+  const rl = rateLimit(`forgot:${email}`, 3, 15 * 60 * 1000);
+  if (!rl.ok) return { error: `Too many attempts. Try again in ${rl.retryAfterSec}s.` };
   const user = await db.user.findUnique({ where: { email } });
   // Always return success message to avoid leaking which emails exist
   if (!user || !user.isActive) {

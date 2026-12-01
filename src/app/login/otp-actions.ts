@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { createSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { rateLimit } from "@/lib/rate-limit";
 
 export type SendOtpState = { ok?: boolean; message?: string; error?: string; email?: string };
 export type VerifyOtpState = { error?: string };
@@ -11,6 +12,8 @@ export type VerifyOtpState = { error?: string };
 export async function sendLoginOtpAction(_prev: SendOtpState, formData: FormData): Promise<SendOtpState> {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   if (!email) return { error: "Email is required." };
+  const rl = rateLimit(`otp-send:${email}`, 3, 10 * 60 * 1000);
+  if (!rl.ok) return { error: `Too many attempts. Try again in ${rl.retryAfterSec}s.`, email };
   const user = await db.user.findFirst({ where: { email, isActive: true } });
   if (!user) {
     return { ok: true, message: "If an account exists for that email, a code has been sent.", email };
@@ -33,6 +36,8 @@ export async function verifyLoginOtpAction(_prev: VerifyOtpState, formData: Form
   const code = String(formData.get("code") || "").trim();
   const next = String(formData.get("next") || "/dashboard");
   if (!email || !code) return { error: "Email and code are required." };
+  const rl = rateLimit(`otp-verify:${email}`, 5, 10 * 60 * 1000);
+  if (!rl.ok) return { error: `Too many attempts. Try again in ${rl.retryAfterSec}s.` };
   const codeHash = crypto.createHash("sha256").update(code).digest("hex");
   const record = await db.loginOtp.findFirst({
     where: { email, codeHash, usedAt: null, expiresAt: { gt: new Date() } },

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { authenticate, createSession, clearSession } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
 
 export type LoginState = { error?: string; fieldErrors?: { email?: string; password?: string } };
 
@@ -23,6 +24,8 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     return { error: "Please fix the highlighted fields.", fieldErrors: { email: flat.email?.[0], password: flat.password?.[0] } };
   }
   const { email: identifier, password, next } = parsed.data;
+  const rl = rateLimit(`login:${identifier.trim().toLowerCase()}`, 5, 15 * 60 * 1000);
+  if (!rl.ok) return { error: `Too many attempts. Try again in ${rl.retryAfterSec}s.` };
 
   const user = await authenticate(identifier, password);
   if (!user) return { error: "Invalid credentials, or account not approved." };
