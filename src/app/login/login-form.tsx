@@ -37,6 +37,7 @@ export function LoginForm({ next }: { next: string }) {
         <input type="hidden" name="next" value={next} />
         <input type="hidden" name="email" value={otpEmail} />
         {verifyState.error && <div className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">{verifyState.error}</div>}
+        {sendState.ok && sendState.message && mode === "otp-verify" && <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{sendState.message}</div>}
         <div>
           <label className="mb-1.5 block text-sm font-medium text-text">Email</label>
           <input value={otpEmail} disabled className="h-11 w-full rounded-xl border border-border bg-bg/60 px-3 text-sm text-muted" />
@@ -53,7 +54,12 @@ export function LoginForm({ next }: { next: string }) {
         <Button type="submit" className="w-full" disabled={verifyPending || countdown <= 0}>
           <Lock className="h-4 w-4" /> {verifyPending ? "Verifying..." : "Verify & sign in"}
         </Button>
-        <button type="button" onClick={() => { setMode("otp-send"); setCountdown(0); }} className="w-full text-sm text-primary hover:underline">Request a new code</button>
+        <form action={sendAction} className="w-full">
+          <input type="hidden" name="email" value={otpEmail} />
+          <button type="submit" disabled={sendPending} className="w-full text-sm text-primary hover:underline">
+            {sendPending ? "Sending..." : "Resend code"}
+          </button>
+        </form>
         <button type="button" onClick={() => { setMode("password"); setCountdown(0); }} className="w-full text-sm text-primary hover:underline">Back to password login</button>
       </form>
     );
