@@ -21,7 +21,17 @@ export async function middleware(req: NextRequest) {
   }
 
   try {
-    await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, secret);
+    const lastActive = (payload as any).lastActiveAt as number | undefined;
+    const INACTIVITY_MS = 30 * 60 * 1000; // 30 minutes
+    if (lastActive && Date.now() - lastActive > INACTIVITY_MS) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/login";
+      url.searchParams.set("next", pathname);
+      const res = NextResponse.redirect(url);
+      res.cookies.set(COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+      return res;
+    }
     return NextResponse.next();
   } catch {
     const url = req.nextUrl.clone();

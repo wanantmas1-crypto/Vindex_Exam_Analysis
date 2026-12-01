@@ -13,6 +13,7 @@ export type SessionUser = {
   role: "admin" | "teacher";
   schoolId: number;
   isSuperuser: boolean;
+  lastActiveAt?: number;
 };
 
 export async function hashPassword(password: string) {
@@ -24,7 +25,8 @@ export async function verifyPassword(password: string, hash: string) {
 }
 
 export async function createSession(user: SessionUser) {
-  const token = await new SignJWT(user as unknown as Record<string, unknown>)
+  const payload = { ...user, lastActiveAt: Date.now() };
+  const token = await new SignJWT(payload as unknown as Record<string, unknown>)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
