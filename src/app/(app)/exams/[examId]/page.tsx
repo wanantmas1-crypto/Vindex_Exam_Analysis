@@ -74,20 +74,28 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
   const id = Number(examId);
   const session = await getSession();
   if (!session || !Number.isFinite(id)) notFound();
-  let exam: any = null; let classes: any[] = []; let areas: any[] = []; let releases: any[] = []; let error = "";
+  let exam: any = null; let classes: any[] = []; let areas: any[] = []; let releases: any[] = []; let teacherAssignments: any[] = []; let error = "";
   try {
     exam = await db.exam.findFirst({
       where: { id, schoolId: session.schoolId },
       include: { term: { include: { academicYear: true } }, papers: { include: { learningArea: true }, orderBy: [{ learningArea: { name: "asc" } }] } },
     });
     if (exam) {
-      [classes, areas, releases] = await Promise.all([
+      const promises: any[] = [
         db.classGroup.findMany({ where: { schoolId: session.schoolId, academicYearId: exam.term.academicYearId }, orderBy: [{ grade: "asc" }, { stream: "asc" }] }),
         db.learningArea.findMany({ where: { schoolId: session.schoolId }, orderBy: { name: "asc" } }),
         db.resultRelease.findMany({ where: { examId: id } }),
-      ]);
+      ];
+      if (session.role === "teacher") {
+        promises.push(db.teachingAssignment.findMany({ where: { teacherId: session.id, schoolId: session.schoolId } }));
+      }
+      const results = await Promise.all(promises);
+      classes = results[0]; areas = results[1]; releases = results[2];
+      if (session.role === "teacher") teacherAssignments = results[3] || [];
     }
   } catch (e: any) { error = e.message; }
+  const isAdmin = session.role === "admin";
+  const assignedSet = new Set(teacherAssignments.map((a: any) => `${a.classGroupId}:${a.learningAreaId}`));
   if (!exam && !error) notFound();
 
   const grades = [...new Set(classes.map((c: any) => c.grade))].sort((a,b)=>a-b);
@@ -101,11 +109,12 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
           <h1 className="mt-2 text-3xl font-bold tracking-tight">{exam?.name || "Exam"}</h1>
           <p className="mt-2 text-muted">{exam ? `T${exam.term.number} ${exam.term.academicYear.year} · ${exam.kind} · ${exam.isLocked ? "Locked" : "Open"}` : ""}</p>
         </div>
-        {exam && <div className="flex flex-wrap gap-2"><form action={toggleLock}><input type="hidden" name="examId" value={exam.id} /><button className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">{exam.isLocked ? "Unlock" : "Lock"}</button></form><Link href={`/exams/${exam.id}/analysis`} className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white">View analysis</Link>{session?.role === "admin" && <><Link href={`/exams/${exam.id}/edit`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">Edit</Link><form action={deleteExam}><input type="hidden" name="examId" value={exam.id} /><button className="h-11 rounded-xl border border-danger/30 text-danger px-4 text-sm font-semibold hover:bg-danger/10">Delete exam</button></form></>}</div>}
+        {exam && <div className="flex flex-wrap gap-2">{isAdmin && (<><form action={toggleLock}><input type="hidden" name="examId" value={exam.id} /><button className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">{exam.isLocked ? "Unlock" : "Lock"}</button></form><Link href={`/exams/${exam.id}/analysis`} className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white">View analysis</Link><Link href={`/exams/${exam.id}/edit`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">Edit</Link><form action={deleteExam}><input type="hidden" name="examId" value={exam.id} /><button className="h-11 rounded-xl border border-danger/30 text-danger px-4 text-sm font-semibold hover:bg-danger/10">Delete exam</button></form></>)}{!isAdmin && <Link href={`/exams/${exam.id}/analysis`} className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white">View analysis</Link>}</div>}
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
       {exam && (
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {isAdmin && (
           <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
             <h2 className="text-lg font-semibold">Papers / Learning Areas</h2>
             <div className="mt-4 space-y-2">
@@ -127,23 +136,28 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
               <div className="flex gap-2"><input name="maxScore" type="number" defaultValue={100} className="h-10 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /><button className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white">Add</button></div>
             </form>
           </section>
+          )}
           <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
             <h2 className="text-lg font-semibold">Classes & Mark Entry</h2>
-            <p className="mt-1 text-sm text-muted">Open class sheet or enter marks by learning area.</p>
+            <p className="mt-1 text-sm text-muted">{isAdmin ? "Open class sheet or enter marks by learning area." : "Enter marks only for your assigned learning areas."}</p>
             <div className="mt-4 space-y-3">
               {classes.map((c: any) => (
                 <div key={c.id} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
                     <div className="font-medium">Grade {c.grade} {c.stream} {releasedSet.has(c.id) && <span className="ml-2 rounded-full bg-success/15 px-2 py-0.5 text-[11px] text-success">Released</span>}</div>
-                    <div className="flex flex-wrap items-center gap-3"><Link href={`/exams/${exam.id}/sheet/${c.id}`} className="text-primary hover:underline">Sheet</Link><Link href={`/exams/${exam.id}/comments/${c.id}`} className="text-primary hover:underline">Comments</Link><Link href={`/exams/${exam.id}/reports/${c.id}`} className="text-primary hover:underline">Reports</Link><Link href={`/exams/${exam.id}/compare/${c.id}`} className="text-primary hover:underline">Compare</Link><Link href={`/exams/${exam.id}/send/${c.id}`} className="text-primary hover:underline">Send</Link><form action={toggleRelease}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="classGroupId" value={c.id} /><button className="text-primary hover:underline">{releasedSet.has(c.id) ? "Unrelease" : "Release"}</button></form></div>
+                    {isAdmin && <div className="flex flex-wrap items-center gap-3"><Link href={`/exams/${exam.id}/sheet/${c.id}`} className="text-primary hover:underline">Sheet</Link><Link href={`/exams/${exam.id}/comments/${c.id}`} className="text-primary hover:underline">Comments</Link><Link href={`/exams/${exam.id}/reports/${c.id}`} className="text-primary hover:underline">Reports</Link><Link href={`/exams/${exam.id}/compare/${c.id}`} className="text-primary hover:underline">Compare</Link><Link href={`/exams/${exam.id}/send/${c.id}`} className="text-primary hover:underline">Send</Link><form action={toggleRelease}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="classGroupId" value={c.id} /><button className="text-primary hover:underline">{releasedSet.has(c.id) ? "Unrelease" : "Release"}</button></form></div>}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {exam.papers.filter((p: any) => p.grade === c.grade).map((p: any) => (
+                    {exam.papers.filter((p: any) => {
+                      if (p.grade !== c.grade) return false;
+                      if (!isAdmin) return assignedSet.has(`${c.id}:${p.learningAreaId}`);
+                      return true;
+                    }).map((p: any) => (
                       <Link key={p.id} href={`/exams/${exam.id}/enter/${c.id}/${p.learningAreaId}`} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-surface-alt">
                         Enter: {p.learningArea.code}
                       </Link>
                     ))}
-                    {!exam.papers.filter((p: any) => p.grade === c.grade).length && <span className="text-xs text-muted">No papers for this grade yet.</span>}
+                    {exam.papers.filter((p: any) => p.grade === c.grade && (isAdmin || assignedSet.has(`${c.id}:${p.learningAreaId}`))).length === 0 && <span className="text-xs text-muted">{isAdmin ? "No papers for this grade yet." : "No assigned learning areas for this class."}</span>}
                   </div>
                 </div>
               ))}
