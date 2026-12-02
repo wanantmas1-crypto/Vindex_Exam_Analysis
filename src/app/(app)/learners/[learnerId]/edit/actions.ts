@@ -32,6 +32,7 @@ export async function updateLearnerAction(_prev: LearnerFormState, formData: For
   const guardianEmail = String(formData.get("guardianEmail") || "").trim();
   const guardianRelation = String(formData.get("guardianRelationship") || "").trim();
   let primaryGuardianId: number | null | undefined = undefined;
+  let guardianIdToConnect: number | undefined;
   if (guardianName && guardianPhone) {
     const g = await db.guardian.upsert({
       where: { schoolId_phone: { schoolId: session.schoolId, phone: guardianPhone } },
@@ -39,6 +40,7 @@ export async function updateLearnerAction(_prev: LearnerFormState, formData: For
       create: { schoolId: session.schoolId, name: guardianName, phone: guardianPhone, email: guardianEmail, relationship: guardianRelation || "Parent", consent: false },
     });
     primaryGuardianId = g.id;
+    guardianIdToConnect = g.id;
   } else if (!guardianName && !guardianPhone) {
     primaryGuardianId = null; // clear
   }
@@ -50,5 +52,8 @@ export async function updateLearnerAction(_prev: LearnerFormState, formData: For
       ...(primaryGuardianId !== undefined ? { primaryGuardianId } : {}),
     },
   });
+  if (guardianIdToConnect) {
+    await db.learner.update({ where: { id }, data: { guardians: { connect: { id: guardianIdToConnect } } } }).catch(() => {});
+  }
   return { ok: true };
 }
