@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, CircleCheck, FilePlus2, GraduationCap, Users, BookOpen, ClipboardList } from "lucide-react";
+import { CalendarClock, FilePlus2, GraduationCap, Users, BookOpen } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getEffectiveSchoolId } from "@/lib/school-context";
@@ -10,14 +10,16 @@ export const instant = false;
 
 async function getStats(schoolId: number) {
   try {
-    const [learners, staff, exams, classes, areas] = await Promise.all([
+    const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000);
+    const [learners, staff, exams, classes, areas, activeUsers] = await Promise.all([
       db.learner.count({ where: { schoolId, status: "active" } }),
       db.staffProfile.count({ where: { schoolId, isApproved: true } }),
       db.exam.count({ where: { schoolId } }),
       db.classGroup.count({ where: { schoolId } }),
       db.learningArea.count({ where: { schoolId } }),
+      db.user.count({ where: { lastSeenAt: { gte: fifteenMinAgo }, profile: { schoolId } } }),
     ]);
-    return { learners, staff, exams, classes, areas };
+    return { learners, staff, exams, classes, areas, activeUsers };
   } catch {
     return null;
   }
@@ -35,13 +37,13 @@ export default async function DashboardPage() {
       const assignments = await db.teachingAssignment.findMany({ where: { teacherId: session.id, schoolId }, select: { classGroupId: true, learningAreaId: true } });
       if (assignments.length > 0) {
         const papers = await db.examPaper.findMany({
-          where: { exam: { schoolId }, OR: assignments.map(a => ({ learningAreaId: a.learningAreaId })) },
-          include: { exam: true, submissions: { where: { classGroupId: { in: [...new Set(assignments.map(a => a.classGroupId))] } } } },
+          where: { exam: { schoolId }, OR: assignments.map((a: any) => ({ learningAreaId: a.learningAreaId })) },
+          include: { exam: true, submissions: { where: { classGroupId: { in: [...new Set(assignments.map((a: any) => a.classGroupId))] } } } },
           take: 200,
         });
         const now = new Date();
-        const hasOverdue = papers.some(p => { const submitted = p.submissions.some(s => s.submittedAt); const isPast = p.exam.date ? new Date(p.exam.date) < now : false; return !submitted && isPast; });
-        const hasAnySubmitted = papers.some(p => p.submissions.some(s => s.submittedAt));
+        const hasOverdue = papers.some((p: any) => { const submitted = p.submissions.some((s: any) => s.submittedAt); const isPast = p.exam.date ? new Date(p.exam.date) < now : false; return !submitted && isPast; });
+        const hasAnySubmitted = papers.some((p: any) => p.submissions.some((s: any) => s.submittedAt));
         if (hasOverdue && school?.teacherImproveMessage) teacherMsg = { type: "late", text: school.teacherImproveMessage };
         else if (hasAnySubmitted && school?.teacherCongratsMessage) teacherMsg = { type: "early", text: school.teacherCongratsMessage };
       }
@@ -51,6 +53,7 @@ export default async function DashboardPage() {
     ? [
         { label: "Active learners", value: stats?.learners ?? "—", icon: GraduationCap, href: "/learners" },
         { label: "Staff members", value: stats?.staff ?? "—", icon: Users, href: "/setup" },
+        { label: "Logged in now (15 min)", value: stats?.activeUsers ?? "—", icon: Users, href: "/setup/staff" },
         { label: "Exams", value: stats?.exams ?? "—", icon: CalendarClock, href: "/exams" },
         { label: "Classes / Areas", value: stats ? `${stats.classes} / ${stats.areas}` : "—", icon: BookOpen, href: "/classes" },
       ]
@@ -96,8 +99,6 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
-
-
     </div>
   );
 }

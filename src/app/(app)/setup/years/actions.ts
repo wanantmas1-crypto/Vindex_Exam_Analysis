@@ -11,10 +11,21 @@ export async function createYearAction(_prev: SimpleState, formData: FormData): 
   if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
   const year = Number(formData.get("year"));
   if (!Number.isFinite(year) || year < 2000 || year > 2100) return { ok: false, error: "Enter a valid year.", fieldErrors: { year: "Invalid year." } };
-  await db.academicYear.upsert({ where: { schoolId_year: { schoolId: session.schoolId, year } }, update: { isCurrent: true }, create: { schoolId: session.schoolId, year, isCurrent: true } });
+  const startDateRaw = String(formData.get("startDate") || "").trim();
+  const endDateRaw = String(formData.get("endDate") || "").trim();
+  let startDate: Date | null = null;
+  let endDate: Date | null = null;
+  if (startDateRaw) startDate = new Date(startDateRaw);
+  if (endDateRaw) endDate = new Date(endDateRaw);
+  if (startDate && endDate && !(startDate < endDate)) return { ok: false, error: "Year start date must be before year end date." };
+  await db.academicYear.upsert({
+    where: { schoolId_year: { schoolId: session.schoolId, year } },
+    update: { isCurrent: true, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) },
+    create: { schoolId: session.schoolId, year, isCurrent: true, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) },
+  });
   await db.academicYear.updateMany({ where: { schoolId: session.schoolId, year: { not: year } }, data: { isCurrent: false } });
   await auditLog({ schoolId: session.schoolId, userId: session.id, action: "year.upsert", entity: "AcademicYear", detail: String(year) });
-  return { ok: true, message: "Year saved." };
+  return { ok: true, message: "Year saved successfully." };
 }
 
 const termSchema = z.object({ academicYearId: z.coerce.number().int().positive(), number: z.coerce.number().int().min(1).max(3), startDate: z.string().min(1), endDate: z.string().min(1) });

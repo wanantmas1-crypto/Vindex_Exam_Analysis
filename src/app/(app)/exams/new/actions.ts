@@ -22,5 +22,30 @@ export async function createExamAction(_prev: ExamFormState, formData: FormData)
   const term = await db.term.findFirst({ where: { id: parsed.data.termId, academicYear: { schoolId: session.schoolId } } });
   if (!term) return { error: "Selected term was not found.", fieldErrors: { termId: "Invalid term." } };
   const exam = await db.exam.create({ data: { schoolId: session.schoolId, termId: parsed.data.termId, name: parsed.data.name, kind: parsed.data.kind as any } });
+
+  const allAreas = String(formData.get("allAreas") || "on") === "on";
+  if (allAreas) {
+    const areas = await db.learningArea.findMany({ where: { schoolId: session.schoolId }, select: { id: true } });
+    for (const a of areas) {
+      const grades = [7, 8, 9];
+      for (const g of grades) {
+        try {
+          await db.examPaper.create({ data: { examId: exam.id, learningAreaId: a.id, grade: g, maxScore: 100, weight: 1 } });
+        } catch (_) { /* ignore duplicates */ }
+      }
+    }
+  } else {
+    const singleAreaId = Number(formData.get("singleAreaId"));
+    const maxScore = Number(formData.get("maxScore") || 100);
+    const weight = Number(formData.get("weight") || 1);
+    if (!singleAreaId || !Number.isFinite(singleAreaId)) return { error: "Please select a learning area for the single paper exam." };
+    if (!Number.isFinite(maxScore) || maxScore <= 0) return { error: "Maximum score must be a positive number." };
+    const grades = [7, 8, 9];
+    for (const g of grades) {
+      try {
+        await db.examPaper.create({ data: { examId: exam.id, learningAreaId: singleAreaId, grade: g, maxScore, weight } });
+      } catch (_) { /* ignore */ }
+    }
+  }
   redirect(`/exams/${exam.id}?created=1`);
 }

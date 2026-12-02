@@ -21,6 +21,9 @@ const nav = [
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
+  if (session) {
+    try { await db.user.update({ where: { id: session.id }, data: { lastSeenAt: new Date() } }); } catch {}
+  }
   const effectiveSchoolId = session ? await getEffectiveSchoolId(session) : null;
   const isSuperadmin = session?.isSuperuser === true;
   let selectedSchoolName: string | null = null;
