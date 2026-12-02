@@ -44,9 +44,9 @@ export default async function StaffPage() {
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
 
       <AddStaffInviteForm />
-      <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
         <div className="border-b border-border bg-bg/60 px-4 py-3 text-sm font-medium">Pending invites (not yet signed in)</div>
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[700px] text-sm">
           <thead className="bg-bg/60 text-left text-muted">
             <tr>
               <th className="px-4 py-3">Name</th>
@@ -76,8 +76,8 @@ export default async function StaffPage() {
       <AddStaffForm />
       <ResetStaffPasswordForm />
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-        <table className="w-full text-sm">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+        <table className="w-full min-w-[700px] text-sm">
           <thead className="bg-bg/60 text-left text-muted">
             <tr>
               <th className="px-4 py-3">Name</th>

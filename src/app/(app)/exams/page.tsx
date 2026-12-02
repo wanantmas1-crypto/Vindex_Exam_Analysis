@@ -35,8 +35,8 @@ export default async function ExamsPage() {
         )}
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
-      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-        <table className="w-full text-sm">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+        <table className="w-full min-w-[700px] text-sm">
           <thead className="bg-bg/60 text-left text-muted"><tr><th className="px-4 py-3 font-medium">Exam</th><th className="px-4 py-3 font-medium">Term</th><th className="px-4 py-3 font-medium">Kind</th><th className="px-4 py-3 font-medium">Papers</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3 font-medium"></th></tr></thead>
           <tbody>
             {exams.map((exam) => (

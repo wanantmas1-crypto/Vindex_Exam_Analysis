@@ -36,8 +36,8 @@ export default async function ClassesPage() {
         </div>
       </div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">Database error: {error}</div>}
-      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-        <table className="w-full text-sm"><thead className="bg-bg/60 text-left text-muted"><tr><th className="px-4 py-3 font-medium">Class</th><th className="px-4 py-3 font-medium">Year</th><th className="px-4 py-3 font-medium">Teacher</th><th className="px-4 py-3 font-medium">Learners</th></tr></thead>
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+        <table className="w-full min-w-[600px] text-sm"><thead className="bg-bg/60 text-left text-muted"><tr><th className="px-4 py-3 font-medium">Class</th><th className="px-4 py-3 font-medium">Year</th><th className="px-4 py-3 font-medium">Teacher</th><th className="px-4 py-3 font-medium">Learners</th></tr></thead>
           <tbody>{classes.map((c) => (<tr key={c.id} className="border-t border-border"><td className="px-4 py-3 font-medium"><Link href={`/classes/${c.id}`} className="text-primary hover:underline">Grade {c.grade} {c.stream}</Link></td><td className="px-4 py-3 text-muted">{c.academicYear?.year}</td><td className="px-4 py-3 text-muted">{c.classTeacher ? `${c.classTeacher.firstName} ${c.classTeacher.lastName}`.trim() : "—"}</td><td className="px-4 py-3 text-muted">{c._count.enrolments}</td></tr>))}
             {!classes.length && !error && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No classes found.</td></tr>}
           </tbody></table>
