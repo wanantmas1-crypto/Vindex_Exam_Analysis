@@ -161,7 +161,7 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
               const raw = s?.rawScore == null ? "" : String(s.rawScore);
               return <MarkRow key={l.id} learner={l} defaultStatus={s?.status || "present"} defaultRaw={raw} maxScore={Number(paper?.maxScore ?? 100)} />;
             })}
-            {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class. Ask an admin to enrol learners in Classes (Setup). If you still don’t see students, confirm you are assigned to this class and learning area in Setup → Assignments.</td></tr>}
+            {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class (for this exam’s academic year). Ask an admin to enrol learners into this class in Classes (Setup) → open the class → add/enrol learners. Also confirm your Teaching Assignment (Setup → Assignments) matches this class and learning area.</td></tr>}
           </tbody>
         </table>
         <div className="flex flex-wrap gap-3 border-t border-border p-4">
