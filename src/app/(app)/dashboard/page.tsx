@@ -97,28 +97,7 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <div className="mt-6">
-        <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-          <div className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">Quick actions</h2></div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {isAdmin ? (
-              <>
-                <Link href="/exams/new" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Create exam</Link>
-                <Link href="/learners" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Manage learners</Link>
-                <Link href="/classes" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Manage classes</Link>
-                <Link href="/areas" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">Learning areas</Link>
-                <Link href="/analysis" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">View analysis</Link>
-                <Link href="/setup" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">School setup</Link>
-              </>
-            ) : (
-              <>
-                <Link href="/exams" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">My exams</Link>
-                <Link href="/analysis" className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm font-medium hover:bg-surface-alt">View analysis</Link>
-              </>
-            )}
-          </div>
-        </section>
-      </div>
+
     </div>
   );
 }
