@@ -47,6 +47,45 @@ export async function updateYearDatesAction(_prev: SimpleState, formData: FormDa
   return { ok: true, message: "Year dates saved successfully." };
 }
 
+export async function promoteLearnersAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const currentYear = await db.academicYear.findFirst({ where: { schoolId: session.schoolId, isCurrent: true } });
+  if (!currentYear) return { ok: false, error: "No current academic year set." };
+  if (!currentYear.endDate) return { ok: false, error: "Set the current year's end date before promoting." };
+  if (new Date(currentYear.endDate) > new Date()) return { ok: false, error: "Cannot promote until the academic year end date has passed." };
+  const nextYear = await db.academicYear.findFirst({ where: { schoolId: session.schoolId, year: currentYear.year + 1 } });
+  if (!nextYear) return { ok: false, error: `Create academic year ${currentYear.year + 1} first.` };
+  // Find all enrolments in current year classes
+  const currentClasses = await db.classGroup.findMany({ where: { schoolId: session.schoolId, academicYearId: currentYear.id }, include: { enrolments: { include: { learner: true } } } });
+  let promoted = 0, graduated = 0, skipped = 0;
+  for (const cls of currentClasses) {
+    if (cls.grade === 9) {
+      // Graduate all learners in grade 9
+      for (const enr of cls.enrolments) {
+        if (enr.learner.status === 'active') {
+          await db.learner.update({ where: { id: enr.learnerId }, data: { status: 'graduated' } });
+          graduated++;
+        }
+      }
+    } else if (cls.grade === 7 || cls.grade === 8) {
+      const nextGrade = cls.grade + 1;
+      const nextClass = await db.classGroup.findFirst({ where: { schoolId: session.schoolId, academicYearId: nextYear.id, grade: nextGrade, stream: cls.stream } });
+      if (!nextClass) { skipped += cls.enrolments.length; continue; }
+      for (const enr of cls.enrolments) {
+        if (enr.learner.status !== 'active') continue;
+        const exists = await db.enrolment.findFirst({ where: { learnerId: enr.learnerId, classGroupId: nextClass.id } });
+        if (!exists) {
+          await db.enrolment.create({ data: { learnerId: enr.learnerId, classGroupId: nextClass.id } });
+          promoted++;
+        }
+      }
+    }
+  }
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "learners.promote", entity: "AcademicYear", detail: `${currentYear.year}->${nextYear.year} promoted:${promoted} graduated:${graduated} skipped:${skipped}` });
+  return { ok: true, message: `Promotion complete. Promoted: ${promoted}, Graduated (Grade 9): ${graduated}, Skipped (no next class found): ${skipped}.` };
+}
+
 const termSchema = z.object({ academicYearId: z.coerce.number().int().positive(), number: z.coerce.number().int().min(1).max(3), startDate: z.string().min(1), endDate: z.string().min(1) });
 export async function createTermAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
   const session = await getSession();

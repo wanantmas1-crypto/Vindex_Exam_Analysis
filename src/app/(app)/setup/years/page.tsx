@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { YearForm, TermForm, EditYearDatesForm } from "./YearsForms";
+import { promoteLearnersAction } from "./actions";
 
 export const metadata = { title: "Academic Years & Terms" };
 
@@ -14,6 +15,13 @@ export default async function YearsPage() {
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
       <YearForm />
       <TermForm years={years} />
+      <div className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-sm">
+        <h2 className="font-semibold">Promote learners (end of year)</h2>
+        <p className="mt-1 text-sm text-muted">Only available after the current academic year end date has passed. Grade 7→8, Grade 8→9 (same stream, if next year class exists). Grade 9 learners are marked as graduated.</p>
+        <form action={async () => { "use server"; await promoteLearnersAction({ ok: false }, new FormData()); }} className="mt-3">
+          <button className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:opacity-90">Promote learners now</button>
+        </form>
+      </div>
       <div className="mt-6 space-y-4">{years.map((y:any)=>(
         <div key={y.id} className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
           <div className="flex items-center justify-between"><h2 className="font-semibold">{y.year} {y.isCurrent && <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Current</span>}</h2></div>
