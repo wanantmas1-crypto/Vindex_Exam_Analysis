@@ -20,6 +20,7 @@ export async function createLearnerAction(_prev: LearnerFormState, formData: For
     guardianPhone: String(formData.get("guardianPhone") || ""),
     guardianRelationship: String(formData.get("guardianRelationship") || ""),
     guardianEmail: String(formData.get("guardianEmail") || ""),
+    classGroupId: String(formData.get("classGroupId") || ""),
   };
   const genderRaw = vals.gender.trim().toUpperCase();
   const parsed = learnerImportRowSchema.safeParse({
@@ -41,6 +42,7 @@ export async function createLearnerAction(_prev: LearnerFormState, formData: For
   const guardianPhone = String(formData.get("guardianPhone") || "").trim();
   const guardianEmail = String(formData.get("guardianEmail") || "").trim();
   const guardianRelation = String(formData.get("guardianRelationship") || "").trim();
+  const classGroupIdRaw = String(formData.get("classGroupId") || "").trim();
   let primaryGuardianId: number | undefined;
   let guardianId: number | undefined;
   if (guardianName && guardianPhone) {
@@ -52,6 +54,15 @@ export async function createLearnerAction(_prev: LearnerFormState, formData: For
     primaryGuardianId = g.id;
     guardianId = g.id;
   }
-  await db.learner.create({ data: { schoolId: session.schoolId, admissionNo, firstName, surname: surname || "", lastName: lastName || "", gender: gender as any, ...(primaryGuardianId ? { primaryGuardianId } : {}), ...(guardianId ? { guardians: { connect: { id: guardianId } } } : {}) } });
+  const learner = await db.learner.create({ data: { schoolId: session.schoolId, admissionNo, firstName, surname: surname || "", lastName: lastName || "", gender: gender as any, ...(primaryGuardianId ? { primaryGuardianId } : {}), ...(guardianId ? { guardians: { connect: { id: guardianId } } } : {}) } });
+  if (classGroupIdRaw) {
+    const cgId = Number(classGroupIdRaw);
+    if (Number.isFinite(cgId)) {
+      const cg = await db.classGroup.findFirst({ where: { id: cgId, schoolId: session.schoolId } });
+      if (cg) {
+        try { await db.enrolment.create({ data: { learnerId: learner.id, classGroupId: cg.id } }); } catch {}
+      }
+    }
+  }
   redirect("/learners?created=1");
 }

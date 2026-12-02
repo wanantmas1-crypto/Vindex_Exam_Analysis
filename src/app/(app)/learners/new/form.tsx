@@ -5,7 +5,7 @@ import { createLearnerAction, type LearnerFormState } from "./actions";
 
 const initial: LearnerFormState = {};
 
-export function NewLearnerForm() {
+export function NewLearnerForm({ classes }: { classes: any[] }) {
   const [state, action, pending] = useActionState(createLearnerAction, initial);
   const v = state.values || {};
   return (
@@ -20,6 +20,7 @@ export function NewLearnerForm() {
         <div><label className="mb-1.5 block text-sm font-medium">Last name</label><input name="lastName" defaultValue={v.lastName || ""} className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" /></div>
         <div><label className="mb-1.5 block text-sm font-medium">Gender</label><select name="gender" defaultValue={v.gender || ""} className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="">-</option><option value="M">Male</option><option value="F">Female</option></select>{state.fieldErrors?.gender && <p className="mt-1 text-xs text-danger">{state.fieldErrors.gender}</p>}</div>
       </div>
+      <div><label className="mb-1.5 block text-sm font-medium">Class/Stream (optional, auto-enrol)</label><select name="classGroupId" defaultValue={(v as any).classGroupId || ""} className="h-11 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="">— No class assigned —</option>{classes.map((c:any)=><option key={c.id} value={c.id}>{c.academicYear?.year} Grade {c.grade} {c.stream}</option>)}</select></div>
       <div className="border-t border-border pt-4 mt-4">
         <p className="text-sm font-semibold mb-3">Parent/Guardian (optional)</p>
         <div className="grid gap-4 sm:grid-cols-2">
