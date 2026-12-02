@@ -25,6 +25,20 @@ export async function createLearnerAction(_prev: LearnerFormState, formData: For
   const { admissionNo, firstName, surname, lastName, gender } = parsed.data;
   const existing = await db.learner.findUnique({ where: { schoolId_admissionNo: { schoolId: session.schoolId, admissionNo } } });
   if (existing) return { error: `Admission number ${admissionNo} already exists.`, fieldErrors: { admissionNo: "This admission number already exists." } };
-  await db.learner.create({ data: { schoolId: session.schoolId, admissionNo, firstName, surname: surname || "", lastName: lastName || "", gender: gender as any } });
+  
+  const guardianName = String(formData.get("guardianName") || "").trim();
+  const guardianPhone = String(formData.get("guardianPhone") || "").trim();
+  const guardianEmail = String(formData.get("guardianEmail") || "").trim();
+  const guardianRelation = String(formData.get("guardianRelationship") || "").trim();
+  let primaryGuardianId: number | undefined;
+  if (guardianName && guardianPhone) {
+    const g = await db.guardian.upsert({
+      where: { schoolId_phone: { schoolId: session.schoolId, phone: guardianPhone } },
+      update: { name: guardianName, email: guardianEmail, relationship: guardianRelation || "Parent" },
+      create: { schoolId: session.schoolId, name: guardianName, phone: guardianPhone, email: guardianEmail, relationship: guardianRelation || "Parent", consent: false },
+    });
+    primaryGuardianId = g.id;
+  }
+  await db.learner.create({ data: { schoolId: session.schoolId, admissionNo, firstName, surname: surname || "", lastName: lastName || "", gender: gender as any, ...(primaryGuardianId ? { primaryGuardianId } : {}) } });
   redirect("/learners?created=1");
 }
