@@ -141,26 +141,36 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
             <h2 className="text-lg font-semibold">Classes & Mark Entry</h2>
             <p className="mt-1 text-sm text-muted">{isAdmin ? "Open class sheet or enter marks by learning area." : "Enter marks only for your assigned learning areas."}</p>
             <div className="mt-4 space-y-3">
-              {classes.map((c: any) => (
-                <div key={c.id} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="font-medium">Grade {c.grade} {c.stream} {releasedSet.has(c.id) && <span className="ml-2 rounded-full bg-success/15 px-2 py-0.5 text-[11px] text-success">Released</span>}</div>
-                    {isAdmin && <div className="flex flex-wrap items-center gap-3"><Link href={`/exams/${exam.id}/sheet/${c.id}`} className="text-primary hover:underline">Sheet</Link><Link href={`/exams/${exam.id}/comments/${c.id}`} className="text-primary hover:underline">Comments</Link><Link href={`/exams/${exam.id}/reports/${c.id}`} className="text-primary hover:underline">Reports</Link><Link href={`/exams/${exam.id}/compare/${c.id}`} className="text-primary hover:underline">Compare</Link><Link href={`/exams/${exam.id}/send/${c.id}`} className="text-primary hover:underline">Send</Link><form action={toggleRelease}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="classGroupId" value={c.id} /><button className="text-primary hover:underline">{releasedSet.has(c.id) ? "Unrelease" : "Release"}</button></form></div>}
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {exam.papers.filter((p: any) => {
-                      if (p.grade !== c.grade) return false;
-                      if (!isAdmin) return assignedSet.has(`${c.id}:${p.learningAreaId}`);
-                      return true;
-                    }).map((p: any) => (
-                      <Link key={p.id} href={`/exams/${exam.id}/enter/${c.id}/${p.learningAreaId}`} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-surface-alt">
-                        Enter: {p.learningArea.code}
-                      </Link>
-                    ))}
-                    {exam.papers.filter((p: any) => p.grade === c.grade && (isAdmin || assignedSet.has(`${c.id}:${p.learningAreaId}`))).length === 0 && <span className="text-xs text-muted">{isAdmin ? "No papers for this grade yet." : "No assigned learning areas for this class."}</span>}
-                  </div>
-                </div>
-              ))}
+              {(() => {
+                const byGrade = new Map<number, any[]>();
+                for (const c of classes) {
+                  const g = Number(c.grade);
+                  if (!byGrade.has(g)) byGrade.set(g, []);
+                  byGrade.get(g)!.push(c);
+                }
+                const grades = [...byGrade.keys()].sort((a,b)=>a-b);
+                return grades.map(g => (
+                  <details key={g} className="rounded-xl border border-border bg-bg/20">
+                    <summary className="cursor-pointer px-4 py-3 font-medium hover:bg-surface-alt rounded-xl">Grade {g} ({byGrade.get(g)!.length} class{byGrade.get(g)!.length !== 1 ? "es" : ""})</summary>
+                    <div className="px-4 pb-3 space-y-2">
+                      {byGrade.get(g)!.map((c: any) => (
+                        <div key={c.id} className="rounded-xl border border-border bg-bg/40 px-4 py-3 text-sm">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="font-medium">Grade {c.grade} {c.stream} {releasedSet.has(c.id) && <span className="ml-2 rounded-full bg-success/15 px-2 py-0.5 text-[11px] text-success">Released</span>}</div>
+                            {isAdmin && <div className="flex flex-wrap items-center gap-3"><Link href={`/exams/${exam.id}/sheet/${c.id}`} className="text-primary hover:underline">Sheet</Link><Link href={`/exams/${exam.id}/comments/${c.id}`} className="text-primary hover:underline">Comments</Link><Link href={`/exams/${exam.id}/reports/${c.id}`} className="text-primary hover:underline">Reports</Link><Link href={`/exams/${exam.id}/compare/${c.id}`} className="text-primary hover:underline">Compare</Link><Link href={`/exams/${exam.id}/send/${c.id}`} className="text-primary hover:underline">Send</Link><form action={toggleRelease}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="classGroupId" value={c.id} /><button className="text-primary hover:underline">{releasedSet.has(c.id) ? "Unrelease" : "Release"}</button></form></div>}
+                          </div>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {exam.papers.filter((p: any) => { if (p.grade !== c.grade) return false; if (!isAdmin) return assignedSet.has(`${c.id}:${p.learningAreaId}`); return true; }).map((p: any) => (
+                              <Link key={p.id} href={`/exams/${exam.id}/enter/${c.id}/${p.learningAreaId}`} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-surface-alt">Enter: {p.learningArea.code}</Link>
+                            ))}
+                            {exam.papers.filter((p: any) => p.grade === c.grade && (isAdmin || assignedSet.has(`${c.id}:${p.learningAreaId}`))).length === 0 && <span className="text-xs text-muted">{isAdmin ? "No papers for this grade yet." : "No assigned learning areas for this class."}</span>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ));
+              })()}
               {!classes.length && <p className="text-sm text-muted">No classes found for this academic year.</p>}
             </div>
           </section>
