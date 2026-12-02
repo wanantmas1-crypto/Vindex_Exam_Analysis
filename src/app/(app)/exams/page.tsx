@@ -13,12 +13,27 @@ export default async function ExamsPage() {
   let error = "";
   try {
     if (session) {
-      exams = await db.exam.findMany({
-        where: { schoolId: session.schoolId },
-        include: { term: { include: { academicYear: true } }, _count: { select: { papers: true } } },
-        orderBy: [{ createdAt: "desc" }],
-        take: 100,
-      });
+      if (session.role === "teacher") {
+        const assignments = await db.teachingAssignment.findMany({ where: { teacherId: session.id, schoolId: session.schoolId }, select: { learningAreaId: true } });
+        const areaIds = [...new Set(assignments.map((a: any) => a.learningAreaId))];
+        if (areaIds.length > 0) {
+          exams = await db.exam.findMany({
+            where: { schoolId: session.schoolId, papers: { some: { learningAreaId: { in: areaIds } } } },
+            include: { term: { include: { academicYear: true } }, _count: { select: { papers: true } } },
+            orderBy: [{ createdAt: "desc" }],
+            take: 100,
+          });
+        } else {
+          exams = [];
+        }
+      } else {
+        exams = await db.exam.findMany({
+          where: { schoolId: session.schoolId },
+          include: { term: { include: { academicYear: true } }, _count: { select: { papers: true } } },
+          orderBy: [{ createdAt: "desc" }],
+          take: 100,
+        });
+      }
     }
   } catch (e: any) { error = e.message; }
 
@@ -49,7 +64,7 @@ export default async function ExamsPage() {
                 <td className="px-4 py-3 text-right"><Link href={`/exams/${exam.id}`} className="text-primary font-medium hover:underline">Open</Link></td>
               </tr>
             ))}
-            {!exams.length && !error && <tr><td className="px-4 py-8 text-center text-muted" colSpan={6}>No exams yet. Create your first exam to get started.</td></tr>}
+            {!exams.length && !error && <tr><td className="px-4 py-8 text-center text-muted" colSpan={6}>{session?.role === "admin" ? "No exams yet. Create your first exam to get started." : "No exams assigned to you yet."}</td></tr>}
           </tbody>
         </table>
       </div>
