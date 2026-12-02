@@ -127,3 +127,23 @@ export async function toggleStaffAction(_prev: StaffState, formData: FormData): 
   await auditLog({ schoolId, userId: session.id, action: `staff.toggle_${field}`, entity: "StaffProfile", entityId: profileId });
   return { ok: true, message: "Updated." };
 }
+
+export async function updateStaffAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const schoolId = await getEffectiveSchoolId(session);
+  if (!schoolId) return { ok: false, error: "Select a school first." };
+  const profileId = Number(formData.get("profileId"));
+  if (!profileId) return { ok: false, error: "Invalid staff." };
+  const profile = await db.staffProfile.findFirst({ where: { id: profileId, schoolId } });
+  if (!profile) return { ok: false, error: "Staff not found." };
+  const firstName = String(formData.get("firstName") || "").trim();
+  const lastName = String(formData.get("lastName") || "").trim();
+  const title = String(formData.get("title") || "").trim();
+  const role = String(formData.get("role") || "teacher");
+  if (role !== "teacher" && role !== "admin") return { ok: false, error: "Invalid role." };
+  await db.user.update({ where: { id: profile.userId }, data: { firstName, lastName, title } });
+  await db.staffProfile.update({ where: { id: profileId }, data: { role: role as any } });
+  await auditLog({ schoolId, userId: session.id, action: "staff.update", entity: "StaffProfile", entityId: profileId, detail: `${firstName} ${lastName} (${role})` });
+  return { ok: true, message: "Staff updated." };
+}

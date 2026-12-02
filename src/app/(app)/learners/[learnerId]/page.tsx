@@ -60,7 +60,10 @@ export default async function LearnerProfilePage({ params }: { params: Promise<{
         <div className="flex items-center gap-2">
           <PrintButton />
           {session?.role === "admin" && (
-            <form action={deleteLearner}><input type="hidden" name="learnerId" value={id} /><button className="h-10 rounded-xl border border-danger/30 px-4 text-sm font-semibold text-danger hover:bg-danger/10">Delete learner</button></form>
+            <>
+              <a href={`/learners/${id}/edit`} className="h-10 inline-flex items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-alt">Edit</a>
+              <form action={deleteLearner}><input type="hidden" name="learnerId" value={id} /><button className="h-10 rounded-xl border border-danger/30 px-4 text-sm font-semibold text-danger hover:bg-danger/10">Delete</button></form>
+            </>
           )}
         </div>
       </div>
