@@ -168,7 +168,7 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
                 </tr>
               );
             })}
-            {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class.</td></tr>}
+            {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class. Add/enroll learners to this class in Classes (Setup) so they appear here.</td></tr>}
           </tbody>
         </table>
         <div className="flex flex-wrap gap-3 border-t border-border p-4">

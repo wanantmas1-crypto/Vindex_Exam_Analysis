@@ -1,10 +1,20 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { gradeScore } from "@/lib/cbe/grading";
 import { PrintButton } from "@/components/print-button";
 
 export const metadata = { title: "Learner Profile" };
+
+async function deleteLearner(formData: FormData) {
+  "use server";
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/login");
+  const learnerId = Number(formData.get("learnerId"));
+  if (!learnerId) return;
+  await db.learner.deleteMany({ where: { id: learnerId, schoolId: session.schoolId } });
+  redirect("/learners");
+}
 
 export default async function LearnerProfilePage({ params }: { params: Promise<{ learnerId: string }> }) {
   const { learnerId } = await params;
@@ -47,7 +57,12 @@ export default async function LearnerProfilePage({ params }: { params: Promise<{
     <div>
       <div className="flex items-center justify-between gap-4 print:hidden">
         <div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Learner Profile</p><h1 className="mt-2 text-3xl font-bold tracking-tight">{name}</h1><p className="mt-2 text-muted">Admission: {learner?.admissionNo} · Status: {learner?.status}</p></div>
-        <PrintButton />
+        <div className="flex items-center gap-2">
+          <PrintButton />
+          {session?.role === "admin" && (
+            <form action={deleteLearner}><input type="hidden" name="learnerId" value={id} /><button className="h-10 rounded-xl border border-danger/30 px-4 text-sm font-semibold text-danger hover:bg-danger/10">Delete learner</button></form>
+          )}
+        </div>
       </div>
       <div className="hidden print:block mb-4"><h1 className="text-2xl font-bold">{name}</h1><p className="text-sm text-muted">Admission: {learner?.admissionNo} · Status: {learner?.status}</p></div>
       {error && <div className="mt-4 rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm">{error}</div>}
