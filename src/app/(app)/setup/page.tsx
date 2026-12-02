@@ -7,7 +7,7 @@ export const instant = false;
 
 export default async function SetupPage() {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!session || (!session.isSuperuser && session.role !== "admin")) {
     return <div className="max-w-2xl"><h1 className="text-2xl font-bold">Not allowed</h1><p className="mt-2 text-muted">Only school admins can access setup.</p></div>;
   }
   let counts: any = null;
