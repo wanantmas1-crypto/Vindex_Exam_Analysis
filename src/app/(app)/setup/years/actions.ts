@@ -20,12 +20,31 @@ export async function createYearAction(_prev: SimpleState, formData: FormData): 
   if (startDate && endDate && !(startDate < endDate)) return { ok: false, error: "Year start date must be before year end date." };
   await db.academicYear.upsert({
     where: { schoolId_year: { schoolId: session.schoolId, year } },
-    update: { isCurrent: true, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) },
-    create: { schoolId: session.schoolId, year, isCurrent: true, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) },
+    update: { isCurrent: true, startDate: startDateRaw ? startDate : null, endDate: endDateRaw ? endDate : null },
+    create: { schoolId: session.schoolId, year, isCurrent: true, startDate: startDateRaw ? startDate : null, endDate: endDateRaw ? endDate : null },
   });
   await db.academicYear.updateMany({ where: { schoolId: session.schoolId, year: { not: year } }, data: { isCurrent: false } });
   await auditLog({ schoolId: session.schoolId, userId: session.id, action: "year.upsert", entity: "AcademicYear", detail: String(year) });
   return { ok: true, message: "Year saved successfully." };
+}
+
+export async function updateYearDatesAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Unauthorized." };
+  const id = Number(formData.get("id"));
+  if (!Number.isFinite(id)) return { ok: false, error: "Invalid year." };
+  const startDateRaw = String(formData.get("startDate") || "").trim();
+  const endDateRaw = String(formData.get("endDate") || "").trim();
+  let startDate: Date | null = null;
+  let endDate: Date | null = null;
+  if (startDateRaw) startDate = new Date(startDateRaw);
+  if (endDateRaw) endDate = new Date(endDateRaw);
+  if (startDate && endDate && !(startDate < endDate)) return { ok: false, error: "Year start date must be before year end date." };
+  const year = await db.academicYear.findFirst({ where: { id, schoolId: session.schoolId } });
+  if (!year) return { ok: false, error: "Year not found." };
+  await db.academicYear.update({ where: { id }, data: { startDate: startDateRaw ? startDate : null, endDate: endDateRaw ? endDate : null } });
+  await auditLog({ schoolId: session.schoolId, userId: session.id, action: "year.updateDates", entity: "AcademicYear", detail: String(year.year) });
+  return { ok: true, message: "Year dates saved successfully." };
 }
 
 const termSchema = z.object({ academicYearId: z.coerce.number().int().positive(), number: z.coerce.number().int().min(1).max(3), startDate: z.string().min(1), endDate: z.string().min(1) });
