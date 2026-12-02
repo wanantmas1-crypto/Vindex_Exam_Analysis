@@ -10,13 +10,13 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "teacher"] },
+  { href: "/setup", label: "Setup", icon: Settings, roles: ["admin"] },
   { href: "/exams", label: "Exams", icon: ClipboardList, roles: ["admin", "teacher"] },
   { href: "/learners", label: "Learners", icon: GraduationCap, roles: ["admin"] },
   { href: "/classes", label: "Classes", icon: Users, roles: ["admin"] },
   { href: "/areas", label: "Learning Areas", icon: BookOpen, roles: ["admin"] },
   { href: "/guardians", label: "Guardians", icon: UserRound, roles: ["admin"] },
   { href: "/analysis", label: "Analysis", icon: BarChart3, roles: ["admin"] },
-  { href: "/setup", label: "Setup", icon: Settings, roles: ["admin"] },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {

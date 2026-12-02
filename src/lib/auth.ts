@@ -10,6 +10,7 @@ export type SessionUser = {
   id: number;
   email: string;
   name: string;
+  title?: string;
   role: "admin" | "teacher";
   schoolId: number;
   isSuperuser: boolean;
@@ -82,6 +83,7 @@ export async function authenticate(identifier: string, password: string) {
       id: user.id,
       email: user.email,
       name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+      title: user.title || "",
       role: (user.profile?.role as "admin" | "teacher") ?? "admin",
       schoolId,
       isSuperuser: true,
@@ -95,6 +97,7 @@ export async function authenticate(identifier: string, password: string) {
       id: user.id,
       email: user.email,
       name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+      title: user.title || "",
       role: user.profile.role as "admin" | "teacher",
       schoolId: user.profile.schoolId,
       isSuperuser: false,
@@ -123,6 +126,7 @@ export async function authenticate(identifier: string, password: string) {
         id: user.id,
         email: user.email,
         name: [user.firstName || invite.firstName, user.lastName || invite.lastName].filter(Boolean).join(" ") || user.email,
+        title: user.title || "",
         role: profile.role as "admin" | "teacher",
         schoolId: profile.schoolId,
         isSuperuser: false,

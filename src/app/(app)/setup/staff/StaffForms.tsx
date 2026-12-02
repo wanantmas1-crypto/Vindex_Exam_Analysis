@@ -17,14 +17,15 @@ export function AddStaffForm() {
   const [state, action, pending] = useActionState(addStaffAction, init);
   useEffect(() => { if (state.ok) router.refresh(); }, [state.ok, router]);
   return (
-    <form action={action} className="mt-6 grid gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-5">
-      <div className="sm:col-span-5"><Msg state={state} /></div>
+    <form action={action} className="mt-6 grid gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-6">
+      <div className="sm:col-span-6"><Msg state={state} /></div>
+      <select name="title" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="">Title</option><option value="Mr">Mr</option><option value="Mrs">Mrs</option><option value="Miss">Miss</option><option value="Rev">Rev</option><option value="Dr">Dr</option></select>
       <input name="firstName" placeholder="First name" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
       <input name="lastName" placeholder="Last name" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm" />
       <div><input name="email" type="email" placeholder="Email" required className="h-10 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" />{state.fieldErrors?.email && <p className="mt-1 text-xs text-danger">{state.fieldErrors.email}</p>}</div>
       <select name="role" className="h-10 rounded-xl border border-border bg-bg/40 px-3 text-sm"><option value="teacher">Teacher</option><option value="admin">Admin</option></select>
       <div><input name="password" placeholder="Password" defaultValue="Vindex@1234" className="h-10 w-full rounded-xl border border-border bg-bg/40 px-3 text-sm" />{state.fieldErrors?.password && <p className="mt-1 text-xs text-danger">{state.fieldErrors.password}</p>}</div>
-      <button disabled={pending} className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white sm:col-span-5 disabled:opacity-60">{pending ? "Saving..." : "Add / update staff"}</button>
+      <button disabled={pending} className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white sm:col-span-6 disabled:opacity-60">{pending ? "Saving..." : "Add / update staff"}</button>
     </form>
   );
 }

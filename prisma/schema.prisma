@@ -96,6 +96,7 @@ model User {
   passwordHash   String
   firstName      String   @default("")
   lastName       String   @default("")
+  title          String   @default("")
   isActive       Boolean  @default(true)
   isSuperuser    Boolean  @default(false)
   createdAt      DateTime @default(now())
@@ -136,6 +137,7 @@ model StaffInvite {
   email      String
   firstName  String    @default("")
   lastName   String    @default("")
+  title      String    @default("")
   role       StaffRole @default(teacher)
   token      String?   @unique
   expiresAt  DateTime?

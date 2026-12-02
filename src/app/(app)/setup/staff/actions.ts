@@ -14,6 +14,7 @@ const addStaffSchema = z.object({
   email: z.string().email("Valid email required"),
   firstName: z.string().trim().optional().default(""),
   lastName: z.string().trim().optional().default(""),
+  title: z.string().trim().optional().default(""),
   password: z.string().min(8, "Password must be at least 8 characters").regex(/[A-Za-z]/, "Password must include a letter").regex(/\d/, "Password must include a number"),
   role: z.enum(["teacher", "admin"]),
 });
@@ -22,6 +23,7 @@ const inviteSchema = z.object({
   email: z.string().email("Valid email required"),
   firstName: z.string().trim().optional().default(""),
   lastName: z.string().trim().optional().default(""),
+  title: z.string().trim().optional().default(""),
   role: z.enum(["teacher", "admin"]),
 });
 
@@ -34,6 +36,7 @@ export async function addStaffAction(_prev: StaffState, formData: FormData): Pro
     email: String(formData.get("email") || "").trim().toLowerCase(),
     firstName: String(formData.get("firstName") || "").trim(),
     lastName: String(formData.get("lastName") || "").trim(),
+    title: String(formData.get("title") || "").trim(),
     password: String(formData.get("password") || ""),
     role: String(formData.get("role") || "teacher"),
   });
@@ -41,11 +44,11 @@ export async function addStaffAction(_prev: StaffState, formData: FormData): Pro
     const fe = parsed.error.flatten().fieldErrors;
     return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: { email: fe.email?.[0] || "", password: fe.password?.[0] || "", role: fe.role?.[0] || "" } };
   }
-  const { email, firstName, lastName, password, role } = parsed.data;
+  const { email, firstName, lastName, title, password, role } = parsed.data;
   const existing = await db.user.findUnique({ where: { email }, include: { profile: true } });
   if (existing?.profile && existing.profile.schoolId !== schoolId) return { ok: false, error: "This email is already associated with another school." };
   const passwordHash = await hashPassword(password);
-  const user = await db.user.upsert({ where: { email }, update: { firstName, lastName }, create: { email, username: email, firstName, lastName, passwordHash, isActive: true } });
+  const user = await db.user.upsert({ where: { email }, update: { firstName, lastName, title }, create: { email, username: email, firstName, lastName, title, passwordHash, isActive: true } });
   await db.staffProfile.upsert({ where: { userId: user.id }, update: { schoolId, role: role as any, isApproved: true }, create: { userId: user.id, schoolId, role: role as any, isApproved: true } });
   await auditLog({ schoolId, userId: session.id, action: "staff.upsert", entity: "User", entityId: user.id, detail: email });
   return { ok: true, message: "Staff saved." };
@@ -60,20 +63,21 @@ export async function addStaffInviteAction(_prev: StaffState, formData: FormData
     email: String(formData.get("email") || "").trim().toLowerCase(),
     firstName: String(formData.get("firstName") || "").trim(),
     lastName: String(formData.get("lastName") || "").trim(),
+    title: String(formData.get("title") || "").trim(),
     role: String(formData.get("role") || "teacher"),
   });
   if (!parsed.success) {
     const fe = parsed.error.flatten().fieldErrors;
     return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: { email: fe.email?.[0] || "", role: fe.role?.[0] || "" } };
   }
-  const { email, firstName, lastName, role } = parsed.data;
+  const { email, firstName, lastName, title, role } = parsed.data;
   const token = crypto.randomBytes(24).toString("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   try {
     await db.staffInvite.upsert({
       where: { schoolId_email: { schoolId, email } },
-      update: { firstName, lastName, role: role as any, acceptedAt: null, userId: null, token, expiresAt },
-      create: { schoolId, email, firstName, lastName, role: role as any, token, expiresAt },
+      update: { firstName, lastName, title, role: role as any, acceptedAt: null, userId: null, token, expiresAt },
+      create: { schoolId, email, firstName, lastName, title, role: role as any, token, expiresAt },
     });
   } catch (e: any) {
     return { ok: false, error: e.message || "Could not save invite." };

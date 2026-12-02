@@ -61,7 +61,7 @@ export default async function DashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">Dashboard</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">Welcome{session?.name ? `, ${session.name}` : ""}</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">Welcome{session?.title ? ` ${session.title}` : ""}{session?.name ? ` ${session.name}` : ""}</h1>
           <p className="mt-2 text-muted">{isAdmin ? "Overview of your school workspace, exams, and setup status." : "View your exams and enter marks for your assigned learning areas."}</p>
         </div>
         {isAdmin && (
