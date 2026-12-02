@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { gradeScore } from "@/lib/cbe/grading";
 import { canEnterMarks } from "@/lib/permissions";
 import { MarkAutosave } from "./autosave";
+import { MarkRow } from "./MarkRow";
 
 export const metadata = { title: "Enter Marks" };
 
@@ -158,17 +159,9 @@ export default async function EnterMarksPage({ params, searchParams }: { params:
             {learners.map((l:any) => {
               const s = scoreByLearner.get(l.id);
               const raw = s?.rawScore == null ? "" : String(s.rawScore);
-              const g = raw !== "" && s?.status !== "absent" ? gradeScore(raw, Number(paper.maxScore)) : null;
-              return (
-                <tr key={l.id} className="border-t border-border">
-                  <td className="px-3 py-2 font-medium">{[l.surname,l.firstName,l.lastName].filter(Boolean).join(" ")}<input type="hidden" name="learnerId" value={l.id} /></td>
-                  <td className="px-3 py-2"><select name={`status_${l.id}`} defaultValue={s?.status || "present"} className="h-9 rounded-lg border border-border bg-bg/40 px-2"><option value="present">Present</option><option value="absent">Absent</option></select></td>
-                  <td className="px-3 py-2"><input name={`score_${l.id}`} defaultValue={raw} className="h-9 w-28 rounded-lg border border-border bg-bg/40 px-2" inputMode="decimal" /></td>
-                  <td className="px-3 py-2 text-muted">{s?.status === "absent" ? "AB" : g ? `${g.code} (${g.roundedPct}%)` : "—"}</td>
-                </tr>
-              );
+              return <MarkRow key={l.id} learner={l} defaultStatus={s?.status || "present"} defaultRaw={raw} maxScore={Number(paper?.maxScore ?? 100)} />;
             })}
-            {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class. Add/enroll learners to this class in Classes (Setup) so they appear here.</td></tr>}
+            {!learners.length && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>No learners enrolled in this class. Ask an admin to enrol learners in Classes (Setup). If you still don’t see students, confirm you are assigned to this class and learning area in Setup → Assignments.</td></tr>}
           </tbody>
         </table>
         <div className="flex flex-wrap gap-3 border-t border-border p-4">

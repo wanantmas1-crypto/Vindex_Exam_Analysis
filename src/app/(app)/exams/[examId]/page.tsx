@@ -140,6 +140,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
           <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
             <h2 className="text-lg font-semibold">Classes & Mark Entry</h2>
             <p className="mt-1 text-sm text-muted">{isAdmin ? "Open class sheet or enter marks by learning area." : "Enter marks only for your assigned learning areas."}</p>
+            {!isAdmin && teacherAssignments.length === 0 && <p className="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">You have no teaching assignments yet. Ask an admin to assign you to classes and learning areas in Setup → Assignments.</p>}
             <div className="mt-4 space-y-3">
               {(() => {
                 const byGrade = new Map<number, any[]>();
