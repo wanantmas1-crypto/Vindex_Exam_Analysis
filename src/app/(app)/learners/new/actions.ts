@@ -6,25 +6,36 @@ import { assertAdmin } from "@/lib/permissions";
 import { learnerImportRowSchema } from "@/lib/validators";
 import { redirect } from "next/navigation";
 
-export type LearnerFormState = { error?: string; fieldErrors?: Record<string, string> };
+export type LearnerFormState = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
 
 export async function createLearnerAction(_prev: LearnerFormState, formData: FormData): Promise<LearnerFormState> {
   const session = assertAdmin(await getSession());
-  const genderRaw = String(formData.get("gender") || "").trim().toUpperCase();
+  const vals = {
+    admissionNo: String(formData.get("admissionNo") || ""),
+    firstName: String(formData.get("firstName") || ""),
+    surname: String(formData.get("surname") || ""),
+    lastName: String(formData.get("lastName") || ""),
+    gender: String(formData.get("gender") || ""),
+    guardianName: String(formData.get("guardianName") || ""),
+    guardianPhone: String(formData.get("guardianPhone") || ""),
+    guardianRelationship: String(formData.get("guardianRelationship") || ""),
+    guardianEmail: String(formData.get("guardianEmail") || ""),
+  };
+  const genderRaw = vals.gender.trim().toUpperCase();
   const parsed = learnerImportRowSchema.safeParse({
-    admissionNo: String(formData.get("admissionNo") || "").trim(),
-    firstName: String(formData.get("firstName") || "").trim(),
-    surname: String(formData.get("surname") || "").trim(),
-    lastName: String(formData.get("lastName") || "").trim(),
+    admissionNo: vals.admissionNo.trim(),
+    firstName: vals.firstName.trim(),
+    surname: vals.surname.trim(),
+    lastName: vals.lastName.trim(),
     gender: genderRaw === "M" || genderRaw === "F" ? genderRaw : genderRaw ? "X" : null,
   });
   if (!parsed.success || (genderRaw && genderRaw !== "M" && genderRaw !== "F")) {
     const flat = parsed.success ? { gender: ["Gender must be M or F"] } : parsed.error.flatten().fieldErrors;
-    return { error: "Please fix the highlighted fields.", fieldErrors: { admissionNo: flat.admissionNo?.[0] || "", firstName: flat.firstName?.[0] || "", gender: (flat as any).gender?.[0] || "" } };
+    return { error: "Please fix the highlighted fields.", fieldErrors: { admissionNo: flat.admissionNo?.[0] || "", firstName: flat.firstName?.[0] || "", gender: (flat as any).gender?.[0] || "" }, values: vals };
   }
   const { admissionNo, firstName, surname, lastName, gender } = parsed.data;
   const existing = await db.learner.findUnique({ where: { schoolId_admissionNo: { schoolId: session.schoolId, admissionNo } } });
-  if (existing) return { error: `Admission number ${admissionNo} already exists.`, fieldErrors: { admissionNo: "This admission number already exists." } };
+  if (existing) return { error: `Admission number ${admissionNo} already exists.`, fieldErrors: { admissionNo: "This admission number already exists." }, values: vals };
   
   const guardianName = String(formData.get("guardianName") || "").trim();
   const guardianPhone = String(formData.get("guardianPhone") || "").trim();
